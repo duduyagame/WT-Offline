@@ -76,7 +76,9 @@ export function battleMissionSettings(plan: BattleLaunchPlan, scores: Readonly<R
   if (plan.maxRespawns !== undefined) setParam(settings, 'maxRespawns', integer(plan.maxRespawns));
   if (plan.selectedSlot) {
     setParam(settings, 'ctaInstantDecreaseTicketsWhenNoRespawn', flag(true));
-    // The native mission loader reads the AI limit at the top level, after its bots.blk default.
+  }
+  if (plan.selectedSlot || (plan.modeName === 'air_arcade' && plan.difficulty === 'arcade')) {
+    // The native mission loader takes the top-level AI limit, not the customBots pool value.
     setParam(settings, 'numBotRespawns', integer(plan.airBotRespawns));
   }
   setParam(settings, 'useSpawnScore', flag(plan.useSpawnScore));
