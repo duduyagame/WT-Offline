@@ -17,11 +17,21 @@
  * script function get_mission_progress (0x179c900 -> 0xebad60) looks up. It returns the
  * highest difficulty completed (0, 1, 2), or 3 or more when there is none.
  */
-import { ensureBlock, setParam, type BlkBlock } from '@wto/blk';
+import { ensureBlock, findBlock, findParam, setParam, type BlkBlock } from '@wto/blk';
 
 const PVE_PROGRESS = 'pveProgress';
 const MISSIONS = 'missions';
 const DIFFICULTIES = [0, 1, 2] as const;
+
+export function hasCompletedMission(profile: BlkBlock, fullMissionName: string): boolean {
+  const pve = findBlock(profile, PVE_PROGRESS);
+  const missions = pve && findBlock(pve, MISSIONS);
+  const mission = missions && findBlock(missions, fullMissionName);
+  return !!mission && DIFFICULTIES.some((difficulty) => {
+    const flag = findParam(mission, `diff_${difficulty}`)?.value;
+    return flag?.type === 'bool' && flag.value;
+  });
+}
 
 /** Record the mission as completed on every difficulty up to and including `highest` (0, 1 or 2). */
 export function recordMissionCompleted(profile: BlkBlock, fullMissionName: string, highest: 0 | 1 | 2): void {

@@ -14,6 +14,7 @@ import { vehicleCatalogue, type CatalogueVehicle } from './game-data/datasets/ve
 import { vehicleEquipment } from './game-data/datasets/vehicle-equipment.ts';
 import { vehicleRepair } from './game-data/datasets/vehicle-repair.ts';
 import type { GameFiles } from './game-data/game-files.ts';
+import type { TrainingAward } from './game-data/training-awards.ts';
 import { removeExpiredItems } from './items/item-expiry.ts';
 import { EquipmentCatalogue } from './modifications/equipment-catalogue.ts';
 import { refreshModuleState } from './modifications/module-state.ts';
@@ -24,6 +25,7 @@ import { PlayerProfiles } from './profile/player-profiles.ts';
 import { profileUpgrades } from './profile/profile-upgrades.ts';
 import { serverTimeNow } from './profile/server-time.ts';
 import type { StartingContent } from './profile/starting-content.ts';
+import { grantTrainingAwards } from './profile/training-awards.ts';
 import { repairVehiclesOverTime } from './repair/repair-over-time.ts';
 import { RepairRules } from './repair/repair-rules.ts';
 import { loadResearchRules, type ResearchRules } from './research/research-rules.ts';
@@ -41,6 +43,8 @@ export interface ProfileServices {
 export interface ProfileSyncContext {
   readonly accounts: AccountStore;
   readonly clans: ClanStore;
+  /** Supplied by the game server, not by save-editor reads. */
+  readonly trainingAwards?: readonly TrainingAward[];
 }
 
 export function setUpProfiles(
@@ -64,6 +68,7 @@ export function setUpProfiles(
   const profiles = new PlayerProfiles(saves, gameFiles, startingContent, (profile, userId) => {
     const account = sync?.accounts.byUserId(userId);
     if (account && sync) sync.clans.syncProfile(profile, account);
+    if (account && sync?.trainingAwards) grantTrainingAwards(profile, sync.trainingAwards);
     refreshResearchState(profile, research);
     refreshModuleState(profile, equipment);
     grantSupportPlaneModifications(profile, supportPlaneGrants);

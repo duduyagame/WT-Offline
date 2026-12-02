@@ -40,6 +40,8 @@ import { unlockPrices } from './game-data/datasets/unlock-prices.ts';
 import { vehicleCatalogue, type CatalogueVehicle } from './game-data/datasets/vehicle-catalogue.ts';
 import { webIcons } from './game-data/datasets/web-icons.ts';
 import { GameFiles } from './game-data/game-files.ts';
+import { readTrainingAwards } from './game-data/training-awards.ts';
+import { readTrainingMissionNames } from './game-data/training-missions.ts';
 import { GameModes } from './game-modes/game-modes.ts';
 import { InventoryService } from './inventory/inventory-service.ts';
 import { InventoryCatalogue } from './inventory/itemdef-catalogue.ts';
@@ -98,7 +100,11 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   const efficiencyData = datasets.load(researchEfficiency);
   const streakDefinitions = datasets.load(battleStreaks);
   const labels = datasets.load(uiLabels);
-  const { profiles, research, equipment, repair } = setUpProfiles(options.dataFolder, gameFiles, datasets, tuning, { accounts, clans }, vehicles);
+  const trainingMissions = readTrainingMissionNames(gameFiles);
+  const trainingAwards = readTrainingAwards(gameFiles, trainingMissions);
+  const { profiles, research, equipment, repair } = setUpProfiles(
+    options.dataFolder, gameFiles, datasets, tuning, { accounts, clans, trainingAwards }, vehicles,
+  );
   const { clanEconomy: squadronEconomy, ...catalogues } = loadDomainCatalogues(datasets, tuning, vehicles, labels);
   const storeProducts = catalogues.store.allProducts();
   const artwork = new GameArtwork(options.gameFolder, {
@@ -134,6 +140,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     new CharService(actionTable({
       profiles,
       accounts,
+      trainingMissions,
       research,
       equipment,
       repair,
