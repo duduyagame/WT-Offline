@@ -59,7 +59,12 @@ export function battleMissionSettings(plan: BattleLaunchPlan, scores: Readonly<R
   setParam(settings, 'arcadeCountry', flag(true));
   setParam(settings, 'symmetricTeams', flag(plan.symmetricTeams));
   setParam(settings, 'gt_mp_solo', flag(false));
-  for (const name of VERSUS_SWITCHES) setParam(settings, name, flag(true));
+  // The stock client uses this flag to block in-flight rearming, including recovery from a jam.
+  // Air Arcade uses the client's own reload rules; do not change this flag in other battle modes.
+  const airArcade = plan.modeName === 'air_arcade' && plan.difficulty === 'arcade';
+  for (const name of VERSUS_SWITCHES) {
+    setParam(settings, name, flag(name === 'isLimitedAmmo' ? !airArcade : true));
+  }
   setParam(settings, 'allowSpare', flag(!plan.selectedSlot));
   if (plan.selectedSlot) {
     setParam(settings, 'maxRespawns', integer(SINGLE_SPAWN));
