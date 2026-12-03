@@ -48,8 +48,8 @@ us_m2a4 {
 | `client/packs/lang.vromfs.bin/` | `lang/units.csv`、`lang/menu.csv`、`lang/units_weaponry.csv` 等本地化表 | 按需自动备份，关闭还原 |
 | `client/packs/mis.vromfs.bin/` | `gamedata/missions/.../*.blk` 联机/自定义任务 | 按需自动备份，关闭还原 |
 | `client/packs/game.vromfs.bin/` | `danetlibs/...`、`game/...` 脚本与配置 | 按需自动备份，关闭还原 |
-| `client/packs/ui/atlases.vromfs.bin/` | `gameuiskin/<全小写载具id>_ico.svg`（科技树与本地商城剪影图标） | 按需自动备份，关闭还原 |
-| `client/packs/ui/images.vromfs.bin/` | `units/<载具id>.ddsx` 或 `.png`（资料卡/乘员栏载具图） | 按需自动备份，关闭还原 |
+| `client/packs/ui/atlases.vromfs.bin/` | `gameuiskin/<全小写载具id>_ico.svg`（科技树与本地商城剪影图标）、`units/<全小写载具id>.ddsx`（默认乘员栏 DXT5 缩略图） | 按需自动备份，关闭还原 |
+| `client/packs/ui/images.vromfs.bin/` | `images/*.png` / `.avif` / `.ddsx`（自定义界面图，或配合 `wpcost.blk` 的 `customImage:t="!ui/images/..."` / `customTooltipImage:t="!ui/images/..."` 直接使用 `.png`；注意 UI 不支持普通 `.dds`） | 按需自动备份，关闭还原 |
 
 > **自动联动服务端**：本地服务器在启动时直接读取叠加后的 `.vromfs.bin`。因此你通过补丁往 `shop.blk` / `wpcost.blk` 新增或修改载具后，服务端会自动识别新车价格、前置科技树、研发点、改装件、分房权重、AI 机器人池与礼包 GUID，无需手工同步两遍。
 
@@ -145,7 +145,7 @@ commonWeapons {
 - 同名并列子块（如 `shop.blk` 里连续多个 `range` 块）可以用 **`名称[索引]`**（0 起始）精确定位；不写索引默认命中第 0 个同名子块；
 - `[]` 表示当前文档根节点本身。
 
-### 4.2 全部 7 种操作（`op`）
+#### 全部 7 种操作（`op`）
 
 #### ① `setParam`：设置参数（存在则覆盖并去重同名项，不存在则新增）
 
@@ -322,7 +322,7 @@ country_usa (或 country_germany / country_ussr / country_britain / country_japa
      └─ range { ... }       <-- range[5]..range[6]：右侧金币车 / 礼包车 / 活动车 / 联队车独立纵列
 ```
 
-编写 `shop.blk.patch.jsonc` 时只需记住三条核心规则：
+编写 `shop.blk.patch.blk`（或 `.patch.jsonc`）时只需记住三条核心规则：
 
 1. **每个 `range` 就是科技树上的一条纵向列**：因为它们都叫 `range`，在补丁 `path` 里用 `"range[0]"`、`"range[1]"`、`"range[5]"` 按从左到右（0 起始）定位；
 2. **折叠文件夹（`*_group`）**：当同一格折叠了多辆同系载具时，`range` 下会放一个以 `_group` 结尾的子块（例如 `us_sherman_group`），里面再嵌套各辆具体载具子块，折叠封面标题来自 `units.csv` 的 `shop/group/<组名>`；
