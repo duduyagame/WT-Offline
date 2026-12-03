@@ -50,17 +50,21 @@ function wtoAppendBattleLog(key, entry) {
 function wtoBannerReward(awards, unit, ev) {
   let code = ev?.messageCode ?? -1
   let isCapture = code == EXP_EVENT_CAPTURE_ZONE
+  let isZoneDamage = code == EXP_EVENT_DAMAGE_ZONE
+  let isBombingZone = isZoneDamage || code == EXP_EVENT_DESTROY_ZONE
+  let isObjective = isCapture || isBombingZone
   let expClass = ev?.expClass ?? ""
-  let group = isCapture ? "own" : (awards?.groups?[expClass] ?? "ground")
+  let group = isCapture ? "own" : isBombingZone ? "ground" : (awards?.groups?[expClass] ?? "ground")
   let baseReward = awards?.vehicles?[unit]?[$"{code}:{group}"]
   if (baseReward == null)
     return null
-  let ai = (isCapture || (ev?.victimIsPlayer ?? 0) != 0) ? 1.0 : awards.aiKillK
-  let slClass = isCapture ? 1.0 : (awards?.slClass?[expClass] ?? 1.0)
-  let rpClass = isCapture ? 1.0 : (awards?.rpClass?[expClass] ?? 1.0)
+  let ai = (isObjective || (ev?.victimIsPlayer ?? 0) != 0) ? 1.0 : awards.aiKillK
+  let slClass = isObjective ? 1.0 : (awards?.slClass?[expClass] ?? 1.0)
+  let rpClass = isObjective ? 1.0 : (awards?.rpClass?[expClass] ?? 1.0)
   if ((ev?.friendly ?? 0) != 0)
     return { wp = -(baseReward[0] * slClass * ai * awards.friendlyKillPenaltyMul + 0.5).tointeger(), exp = 0 }
-  let count = code == EXP_EVENT_UNIT_DAMAGE ? (ev?.damage ?? 0) : 1
+  let count = isZoneDamage ? (ev?.damage ?? 0) / 10000.0
+    : code == EXP_EVENT_UNIT_DAMAGE ? (ev?.damage ?? 0) : 1
   return {
     wp = (baseReward[0] * slClass * ai * count + 0.5).tointeger()
     exp = (baseReward[1] * rpClass * ai * count + 0.5).tointeger()

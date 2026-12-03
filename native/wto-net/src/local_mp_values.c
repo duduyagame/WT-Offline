@@ -40,9 +40,17 @@ typedef struct LmpValueSpec {
 #define NUKE "local_mp_nuke"
 #define SUPPORT "local_mp_support"
 #define DAMAGE_NOTICES "local_mp_damage_notifications"
+#define ZONES "local_mp_zones"
 #define AIR_EVENTS "local_mp_air_events"
 
 static const LmpValueSpec SPECS[] = {
+    A(ZONES, "apply_zone_damage", apply_zone_damage),
+    O(ZONES, "zone_damage_health.health", zone_health),
+    O(ZONES, "zone_damage_health.max_health", zone_max_health),
+    O(ZONES, "zone_damage_team.team", zone_team),
+    O(ZONES, "zone_damage_airfield.flags", zone_flags),
+    O(ZONES, "zone_damage_airfield.airfield_mask", zone_airfield_flag),
+
     A(CORE, "do_respawn_player", do_respawn_player), O(CORE, "do_respawn_player.app_score_rules", app_score_rules),
     A(CORE, "do_respawn_player.hero", hero),
     A(CORE, "disabled_slots_mask.multiplayer", multiplayer), A(CORE, "disabled_slots_mask.app", app),

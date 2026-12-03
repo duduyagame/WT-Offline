@@ -14,6 +14,11 @@
 #include <stdint.h>
 
 typedef struct LmpValues {
+    /* local_mp_zones */
+    uint8_t *apply_zone_damage;
+    size_t zone_health, zone_max_health, zone_team, zone_flags;
+    size_t zone_airfield_flag;
+
     /* local_mp_core */
     uint8_t *do_respawn_player, *get_player_country, *refl_dtor, *aircraft_change_result, *set_player_gui_state;
     uint8_t *get_unit_by_eid, *set_owning_mplayer, *iground_on_dead, *datablock_get_str, *datablock_set_from;

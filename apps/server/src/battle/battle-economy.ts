@@ -16,11 +16,13 @@ import { SCORED_EVENTS, VICTIM_GROUPS, type BattleEconomyTuning, type ScoredEven
 /** EXP_EVENT_* codes the LocalMP host reports (gui.vromfs.bin globalScripts/expEventConsts.nut). */
 export const ExpEvent = {
   CAPTURE_ZONE: 2,
+  DESTROY_ZONE: 3,
   KILL: 5,
   KILL_GROUND: 6,
   ASSIST: 9,
   CRITICAL_HIT: 10,
   HIT: 13,
+  DAMAGE_ZONE: 17,
   UNIT_DAMAGE: 24,
   SEVERE_DAMAGE: 35,
   KILL_HUMAN: 39,
@@ -30,7 +32,7 @@ export const ExpEvent = {
 export type DebriefingRow =
   | 'AirKills' | 'GroundKills' | 'NavalKills' | 'HumanKills' | 'FriendlyKills'
   | 'Assist' | 'AirSevereDamage' | 'ShipSevereDamage' | 'Critical' | 'Hit'
-  | 'Captures' | 'AwardDamage';
+  | 'Captures' | 'AwardDamage' | 'Damage' | 'Destruction';
 
 /** What the client reports for one combat event (patches/gui/battle/record-local-battle-awards). */
 export interface CombatEventFact {
@@ -38,12 +40,13 @@ export interface CombatEventFact {
   readonly expClass: string;
   readonly victimIsPlayer: boolean;
   readonly friendly: boolean;
+  /** Naval award damage, or basis points of mini-base health for DAMAGE_ZONE. */
   readonly damage: number;
 }
 
 export interface PricedEvent {
   readonly row: DebriefingRow;
-  /** How much the row's counter grows: 1, or the damage points for AwardDamage. */
+  /** How much the row's counter grows. Base health percentages are not TNT mass. */
   readonly count: number;
   readonly wp: number;
   readonly exp: number;
@@ -132,22 +135,29 @@ export class BattleEconomy {
     const economy = this.vehicle(vehicle);
     if (!economy) return undefined;
     const isCapture = fact.code === ExpEvent.CAPTURE_ZONE;
-    const group = isCapture ? this.victimGroup(economy.unitClass) : this.victimGroup(fact.expClass);
+    const isZoneDamage = fact.code === ExpEvent.DAMAGE_ZONE;
+    const isBombingZone = isZoneDamage || fact.code === ExpEvent.DESTROY_ZONE;
+    const isObjective = isCapture || isBombingZone;
+    if (isBombingZone && (difficulty !== 'arcade' || fact.friendly)) return undefined;
+    if (isZoneDamage && (!Number.isInteger(fact.damage) || fact.damage <= 0 || fact.damage > 10000)) return undefined;
+    const group = isBombingZone ? 'ground' : this.victimGroup(isCapture ? economy.unitClass : fact.expClass);
     const row = debriefingRow(fact, group);
     const base = this.baseReward(vehicle, difficulty, fact.code, group);
     if (!row || !base) return undefined;
-    const count = fact.code === ExpEvent.UNIT_DAMAGE ? Math.max(0, Math.trunc(fact.damage)) : 1;
-    const ai = isCapture || fact.victimIsPlayer ? 1 : this.data.aiKillK;
-    const slClass = isCapture ? 1 : this.data.silverLionsClassFactors[fact.expClass] ?? 1;
-    const rpClass = isCapture ? 1 : this.data.researchClassFactors[fact.expClass] ?? 1;
+    // The stock Damage row's count is kilograms of TNT. We have a health fraction, not a mass.
+    const count = isZoneDamage ? 0 : fact.code === ExpEvent.UNIT_DAMAGE ? Math.max(0, Math.trunc(fact.damage)) : 1;
+    const weight = isZoneDamage ? fact.damage / 10000 : count;
+    const ai = isObjective || fact.victimIsPlayer ? 1 : this.data.aiKillK;
+    const slClass = isObjective ? 1 : this.data.silverLionsClassFactors[fact.expClass] ?? 1;
+    const rpClass = isObjective ? 1 : this.data.researchClassFactors[fact.expClass] ?? 1;
     if (fact.friendly) {
       return { row: 'FriendlyKills', count: 1, wp: -Math.round(base.wp * slClass * ai * this.#tuning.friendlyKillPenaltyMul), exp: 0 };
     }
     return {
       row,
       count,
-      wp: Math.round(base.wp * slClass * ai * count),
-      exp: Math.round(base.exp * rpClass * ai * count),
+      wp: Math.round(base.wp * slClass * ai * weight),
+      exp: Math.round(base.exp * rpClass * ai * weight),
     };
   }
 
@@ -158,7 +168,8 @@ export class BattleEconomy {
       if (!economy || table[name]) continue;
       const entries: Record<string, [number, number]> = {};
       for (const code of Object.values(ExpEvent)) {
-        const groups: readonly (VictimGroup | 'own')[] = code === ExpEvent.CAPTURE_ZONE ? ['own'] : ['ground', 'air', 'naval', 'human'];
+        const groups: readonly (VictimGroup | 'own')[] = code === ExpEvent.CAPTURE_ZONE ? ['own']
+          : code === ExpEvent.DAMAGE_ZONE || code === ExpEvent.DESTROY_ZONE ? ['ground'] : VICTIM_GROUPS;
         for (const group of groups) {
           const priceGroup = group === 'own' ? this.victimGroup(economy.unitClass) : group;
           const base = this.baseReward(name, difficulty, code, priceGroup);
@@ -190,6 +201,8 @@ export class BattleEconomy {
       scores[`wtoScore_capture_${group}`] = this.#tuning.captureZoneScore[group];
     }
     scores.wtoScore_damagePerPoint = this.#tuning.navalDamageScorePerPoint;
+    scores.wtoScore_zoneDamagePerBase = this.#tuning.zoneDamageScorePerBase;
+    scores.wtoScore_zoneDestroy = this.#tuning.zoneDestroyScore;
     scores.wtoScore_aiMul = this.data.aiKillK;
     return scores;
   }
@@ -205,6 +218,8 @@ export class BattleEconomy {
       case ExpEvent.HIT: return scored('hit');
       case ExpEvent.SEVERE_DAMAGE: return scored('severeDamage');
       case ExpEvent.CAPTURE_ZONE: return this.#tuning.captureZoneScore[group];
+      case ExpEvent.DAMAGE_ZONE: return this.#tuning.zoneDamageScorePerBase;
+      case ExpEvent.DESTROY_ZONE: return this.#tuning.zoneDestroyScore;
       case ExpEvent.UNIT_DAMAGE: return this.#tuning.navalDamageScorePerPoint;
       default: return undefined;
     }
@@ -223,6 +238,8 @@ function debriefingRow(fact: CombatEventFact, group: VictimGroup): DebriefingRow
     case ExpEvent.HIT: return 'Hit';
     case ExpEvent.SEVERE_DAMAGE: return group === 'naval' ? 'ShipSevereDamage' : 'AirSevereDamage';
     case ExpEvent.CAPTURE_ZONE: return 'Captures';
+    case ExpEvent.DAMAGE_ZONE: return 'Damage';
+    case ExpEvent.DESTROY_ZONE: return 'Destruction';
     case ExpEvent.UNIT_DAMAGE: return 'AwardDamage';
     default: return undefined;
   }

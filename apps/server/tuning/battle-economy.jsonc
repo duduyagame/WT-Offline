@@ -49,6 +49,12 @@
   // Naval mission score per point of damage dealt: official ("0.15 -> 0.18", same update).
   "navalDamageScorePerPoint": 0.18,
 
+  // Offline Air Arcade: a full enemy mini-base is worth one ground kill (180).
+  // 150 points follow actual HP removed; 30 points go to the destroying hit, once.
+  // This is a local balance rule, not the online service's unpublished formula.
+  "zoneDamageScorePerBase": 150,
+  "zoneDestroyScore": 30,
+
   // The score at which an event pays exactly one reference kill (warpoints.blk aKill), by victim
   // group. ground 180 and air 450 are the official base kill scores; naval 216 is the official
   // example of a boat destruction ("now awarded with 216 points instead of 180").

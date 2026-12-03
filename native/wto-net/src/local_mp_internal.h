@@ -25,11 +25,11 @@ typedef const char *(__fastcall *LmpDataBlockGetStrFn)(const void *blk, const ch
 /* One combat event of the local player, as facts only (see local_mp_awards.c). */
 typedef struct LocalMpAwardEvent {
     uint32_t exp_event;         /* EXP_EVENT_* code (globalScripts/expEventConsts.nut) */
-    const uint8_t *victim;      /* destroyed or damaged unit; NULL for a zone capture */
+    const uint8_t *victim;      /* destroyed or damaged unit; NULL for zone events */
     int victim_is_player;       /* victim belongs to an MPlayer (player or bound bot) */
     int friendly;               /* victim was on the local player's team */
     const char *modifier;       /* stock messageModifier, e.g. "from_severe_damage", or NULL */
-    int32_t damage;             /* naval award damage for EXP_EVENT_UNIT_DAMAGE, else 0 */
+    int32_t damage;             /* naval award damage, or basis points of zone health for DAMAGE_ZONE */
 } LocalMpAwardEvent;
 
 extern uint8_t **g_local_mp_multiplayer;
@@ -105,4 +105,5 @@ int install_local_mp_score_reader(void);
 int install_local_mp_nuke_hooks(void);
 int install_local_mp_support_hooks(void);
 int install_local_mp_damage_notification_hooks(void);
+int install_local_mp_zone_hooks(void);
 int install_local_mp_air_event_hooks(void);

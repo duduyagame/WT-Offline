@@ -1,0 +1,56 @@
+// Personal mission score for damage to enemy bombing zones in LocalMP Air Arcade.
+// The HUD damage notification contains no attacker. Observe the stock HP update and its offender instead.
+{
+  "module": "local_mp_zones",
+  "features": ["K-Bombing zone scoring"],
+  "requires": ["local_mp_core", "local_mp_awards", "local_mp_scores", "local_mp_kills"],
+  "sites": {
+    // 2.61.0.58: 0x11b20f0. Subtracts XMM2 damage from zone HP and publishes EventOnBombingZoneDamaged.
+    "apply_zone_damage": {
+      "variants": [{
+        "written_for": "2.61.0.58",
+        "locate": {
+          "method": "signature",
+          "pattern": "41 56 56 57 53 48 81 ec 68 01 00 00 44 0f 29 8c 24 50 01 00 00 44 0f 29 84 24 40 01 00 00 0f 29 bc 24 30 01 00 00 0f 29 b4 24 20 01 00 00 48 89 d7 48 89 ce 48 8b 05 ?? ?? ?? ?? 48 85 c0 74 ?? 80 78 60 01"
+        }
+      }]
+    },
+    "zone_damage_health": {
+      "variants": [{
+        "written_for": "2.61.0.58",
+        "locate": {
+          "method": "within", "in": "apply_zone_damage",
+          "pattern": "0f 28 fb f3 0f 10 b6 ?? ?? ?? ?? 44 0f 28 c6 44 0f 28 ca f3 44 0f 5c c2 f3 44 0f 5f c0 f3 44 0f 5d 86 ?? ?? ?? ?? f3 44 0f 11 86",
+          "captures": {
+            "health": { "offset": 7, "type": "u32" },
+            "max_health": { "offset": 34, "type": "u32" }
+          }
+        }
+      }]
+    },
+    "zone_damage_team": {
+      "variants": [{
+        "written_for": "2.61.0.58",
+        "locate": {
+          "method": "within", "in": "apply_zone_damage",
+          "pattern": "48 8d 8e 08 02 00 00 f3 0f 59 c7 f3 0f 5c b6 ?? ?? ?? ?? 4c 8d 86 20 02 00 00 0f b6 56 ?? f3 0f 11 44 24 20 0f 28 de e8",
+          "captures": { "team": { "offset": 29, "type": "u8" } }
+        }
+      }]
+    },
+    // The destruction branch forwards this bit as the airport/bombing-zone discriminator.
+    "zone_damage_airfield": {
+      "variants": [{
+        "written_for": "2.61.0.58",
+        "locate": {
+          "method": "within", "in": "apply_zone_damage",
+          "pattern": "48 8d 8e 08 02 00 00 0f b7 86 ?? ?? ?? ?? 83 e0 04 c1 e8 02 f3 0f 10 86 ?? ?? ?? ??",
+          "captures": {
+            "flags": { "offset": 10, "type": "u32" },
+            "airfield_mask": { "offset": 16, "type": "u8" }
+          }
+        }
+      }]
+    }
+  }
+}

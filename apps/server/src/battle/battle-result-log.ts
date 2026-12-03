@@ -58,6 +58,8 @@ const CONTAINER_OF_ROW: Readonly<Record<DebriefingRow, string | undefined>> = {
   Critical: 'eventCriticalHit',
   Hit: 'eventHit',
   Captures: 'eventCaptureZone',
+  Damage: 'eventDamageZone',
+  Destruction: 'eventDestroyZone',
   // No user log list carries naval damage awards; they show in the debriefing table only.
   AwardDamage: undefined,
 };

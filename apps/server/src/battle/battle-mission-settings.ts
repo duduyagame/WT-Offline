@@ -89,7 +89,11 @@ export function battleMissionSettings(plan: BattleLaunchPlan, scores: Readonly<R
 
   addPersistentSpawnCosts(settings, plan.extraBattleSlots);
   const scoreParams = ensureBlock(settings, 'customScoreParams');
-  for (const [name, value] of Object.entries(scores)) setParam(scoreParams, name, real(value));
+  const zoneScoring = plan.modeName === 'air_arcade' && plan.difficulty === 'arcade';
+  for (const [name, value] of Object.entries(scores)) {
+    if (!zoneScoring && (name === 'wtoScore_zoneDamagePerBase' || name === 'wtoScore_zoneDestroy')) continue;
+    setParam(scoreParams, name, real(value));
+  }
   for (const name of ['ranks', 'forcedRanks']) {
     const ranks = ensureBlock(settings, name);
     setParam(ranks, 'min', integer(plan.minMrank));
