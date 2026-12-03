@@ -234,7 +234,7 @@ def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
   var aimPt = muzzlePos + hFwd * 50.0
   var distToTgt = 9999.0
   let engageValid = (slot.perceive.hasClearLos && !!slot.perceive.targetEid && !slot.perceive.targetIsAir &&
-    !(slot.spec.role == WTO_ROLE_SPAA && slot.tactics.posture == WTO_POSTURE_RETREAT))
+    !(slot.spec.role == WTO_ROLE_SPAA && slot.tactics.state == WTO_STATE_DISABLED))
   if engageValid
     distToTgt = wto_solve_ballistic_aim(muzzlePos, unit.vel, slot, slot.perceive.visibleAimPt, aimPt, wishWorldDir)
   elif !!slot.perceive.targetEid && (now - slot.perceive.lastSeenAt) <= WTO_AI_TACTICS_MEMORY_TTL_SEC

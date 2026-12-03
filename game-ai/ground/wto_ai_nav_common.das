@@ -196,8 +196,8 @@ def private wto_check_stuck_watchdog(var world : WtoWorldSnap&; now : float;
 [never_inline]
 def private wto_try_reverse_drive(world : WtoWorldSnap const&; now : float;
                                   myPos, hullFwd : float3; var slot : WtoBotSlot&) : bool
-  let posMode = slot.tactics.posture
-  let wantTacRev = posMode == WTO_POSTURE_REVERSE_WITHDRAW || posMode == WTO_POSTURE_PEEK_BACK
+  let stMode = slot.tactics.state
+  let wantTacRev = stMode == WTO_STATE_RIDGE_WITHDRAW || stMode == WTO_STATE_RETREAT_COVER
   if !wantTacRev && now >= slot.nav.reverseUntil
     return false
   let revGoal = wantTacRev ? slot.tactics.moveGoal : slot.nav.reverseAnchor
@@ -221,7 +221,7 @@ def public wto_nav_update(var world : WtoWorldSnap&; now : float;
   slot.nav.rearClearM = wto_terrain_hard_ray(probeBase, -hullFwd, 18.0)
   slot.nav.cliffAhead = wto_terrain_has_cliff_ahead(myPos, hullFwd, WTO_AI_TERRAIN_CREST_LOOKAHEAD_M)
 
-  if slot.tactics.posture == WTO_POSTURE_ENGAGE_HALT || slot.tactics.desiredSpeedMps <= 0.05
+  if slot.tactics.state == WTO_STATE_SHORT_HALT || slot.tactics.desiredSpeedMps <= 0.05
     slot.nav.stuckCheckAt = now + WTO_AI_NAV_STUCK_WINDOW_SEC
     wto_handle_stationary_engage(myPos, hullFwd, slot)
     return

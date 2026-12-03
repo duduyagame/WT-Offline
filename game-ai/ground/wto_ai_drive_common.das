@@ -74,18 +74,19 @@ def private wto_compute_pivot_axes(cmd : WtoDriveCmd const&; spec : WtoVehicleSp
     outBrk = 1.0
     outStr = turnSign * WTO_AI_NAV_STEER_SIGN
     return
-  let frontRoom = cmd.frontClearM >= spec.halfLen + 2.4
-  if spec.canPivot && cmd.frontClearM >= spec.halfLen + 1.2 && cmd.rearClearM >= spec.halfLen + 1.0 && abs(omega) >= 0.22
+  let openFront = cmd.frontClearM >= spec.halfLen + 3.5
+  if openFront
+    // Two-beat turn micro: launch straight to 2nd gear before applying full steering.
+    outThr = 1.0
+    outStr = abs(vFwd) < WTO_AI_SM_TURN_LAUNCH_MPS ? 0.0 : (turnSign * WTO_AI_NAV_STEER_SIGN)
+    return
+  if spec.canPivot && cmd.frontClearM >= spec.halfLen + 1.2 && cmd.rearClearM >= spec.halfLen + 1.0
     outThr = 0.0
     outStr = clamp(turnSign - omega * 0.35, -1.0, 1.0) * WTO_AI_NAV_STEER_SIGN
     return
-  if frontRoom
-    outThr = vFwd < 1.9 ? 0.72 : 0.42
-    outStr = (vFwd < 1.4 && abs(omega) < 0.22 ? 0.35 : 1.0) * turnSign * WTO_AI_NAV_STEER_SIGN
-  else
-    // Tight front obstacle: execute clean 3-point reverse turn instead of ramming the wall!
-    outThr = vFwd > -1.7 ? -0.78 : -0.48
-    outStr = -(vFwd > -1.2 && abs(omega) < 0.22 ? 0.35 : 1.0) * turnSign * WTO_AI_NAV_STEER_SIGN
+  // Tight front obstacle: execute clean 3-point reverse turn instead of ramming the wall.
+  outThr = vFwd > -WTO_AI_SM_TURN_LAUNCH_MPS ? -1.0 : -0.6
+  outStr = (abs(vFwd) < 1.2 ? 0.0 : -turnSign) * WTO_AI_NAV_STEER_SIGN
 
 [never_inline]
 def private wto_compute_reverse_axes(cmd : WtoDriveCmd const&; spec : WtoVehicleSpec const&;
@@ -125,11 +126,13 @@ def private wto_compute_cruise_axes(cmd : WtoDriveCmd const&; spec : WtoVehicleS
   if cmd.frontClearM < 12.0
     vLimit = min(vLimit, max(2.2, (cmd.frontClearM - 2.0) * 0.75))
   let vErr = vLimit - vFwd
-  if vErr < -1.8
+  if vErr < -1.5
     outThr = 0.0
-    outBrk = clamp((-vErr - 1.5) * 0.35, 0.2, 1.0)
+    outBrk = clamp((-vErr - 1.2) * 0.35, 0.2, 1.0)
+  elif vErr >= 0.6
+    outThr = 1.0
   else
-    outThr = clamp(0.32 + vErr * 0.28, 0.12, 1.0)
+    outThr = clamp(0.45 + vErr * 0.45, 0.15, 1.0)
 
 [never_inline]
 def private wto_release_phys_owner(gm : IGroundModel const?; var actor : VehiclePhysActor&;

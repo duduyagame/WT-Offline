@@ -108,6 +108,14 @@
     "peripheralCloseM": 100.0
   },
 
+  // Per-bot hull state machine timings and thresholds (offline values).
+  "stateMachine": {
+    "preaimAngleDeg": 8.0,
+    "shortHaltMaxSec": 3.0,
+    "shortHaltCooldownSec": 4.0,
+    "turnLaunchSpeedMps": 2.1
+  },
+
   "tactics": {
     "visionRangeM": 1250.0,
     "visionFovDeg": 115.0,

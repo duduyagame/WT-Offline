@@ -28,6 +28,7 @@ require %appGame.wtoai.wto_ai_specs_common
 require %appGame.wtoai.wto_ai_world_common
 require %appGame.wtoai.wto_ai_crowd_common
 require %appGame.wtoai.wto_ai_commander_common
+require %appGame.wtoai.wto_ai_perceive_common
 require %appGame.wtoai.wto_ai_tactics_common
 require %appGame.wtoai.wto_ai_nav_common
 require %appGame.wtoai.wto_ai_drive_common
@@ -111,7 +112,7 @@ def private wto_log_bot_and_cap_samples()
     if !g_bots[i].used || sampled >= 2
       continue
     assume b = g_bots[i]
-    print("WTO_AI|BOT_SAMPLE|eid={uint(b.eid)}|role={b.spec.role}|stab={b.spec.hasVertStab}|v0={b.spec.muzzleSpeedMps}|pos={b.tactics.posture}|allyD={b.crowd.nearestAllyDistM}|clust={b.crowd.clusterAllyCount}|ridge={b.tactics.onExposedRidge}|los={b.perceive.hasClearLos}|fc={b.fire.gunReady}/{b.fire.reloading}/{b.fire.lastAligned}|err={b.fire.lastAimErrDeg}|omB={b.fire.barrelOmegaDegSec}|mode={b.driveCmd.mode}|v={b.drive.lastVFwd}|clr={b.nav.frontClearM}/{b.nav.rearClearM}|wp={b.route.corridorIdx}/{b.route.corridorLen}|proj={b.route.lastStartOk}/{b.route.lastGoalOk}\n")
+    print("WTO_AI|BOT_SAMPLE|eid={uint(b.eid)}|role={b.spec.role}|stab={b.spec.hasVertStab}|v0={b.fire.activeSpeedMps}|st={b.tactics.state}|allyD={b.crowd.nearestAllyDistM}|clust={b.crowd.clusterAllyCount}|ridge={b.tactics.onExposedRidge}|los={b.perceive.hasClearLos}|fc={b.fire.gunReady}/{b.fire.reloading}/{b.fire.lastAligned}|err={b.fire.lastAimErrDeg}|omB={b.fire.barrelOmegaDegSec}|mode={b.driveCmd.mode}|v={b.drive.lastVFwd}|clr={b.nav.frontClearM}/{b.nav.rearClearM}|wp={b.route.corridorIdx}/{b.route.corridorLen}|proj={b.route.lastStartOk}/{b.route.lastGoalOk}\n")
     sampled++
   for c in range(g_world.capCount)
     assume z = g_world.caps[c]
@@ -142,8 +143,8 @@ def private wto_log_telemetry(now : float)
     roles[clamp(b.spec.role, 0, 4)]++
     routeB += b.drive.routeBOwned ? 1 : 0
     revNow += b.driveCmd.mode == WTO_DRIVE_REVERSE ? 1 : 0
-    engNow += b.tactics.posture == WTO_POSTURE_ENGAGE_HALT ? 1 : 0
-    dispNow += b.tactics.posture == WTO_POSTURE_DISPERSE ? 1 : 0
+    engNow += b.tactics.state == WTO_STATE_SHORT_HALT ? 1 : 0
+    dispNow += b.tactics.state == WTO_STATE_DISPERSE ? 1 : 0
     ridgeNow += b.tactics.onExposedRidge ? 1 : 0
     revEvents += b.nav.reverseCount
     ridgeWithdraws += b.nav.ridgeWithdrawEvents
@@ -259,7 +260,9 @@ def wto_ai_pipeline_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref :
     wto_specs_load(eid, unit__className, unit, gm, slot.spec)
   if now >= slot.nextTacticsAt
     slot.nextTacticsAt = now + WTO_AI_TACTICS_TICK_SEC
-    wto_tactics_update(g_world, now, WTO_AI_TACTICS_TICK_SEC, unit.pos, unit.unitTm[0], unit.isBurn, slot, g_crowd)
+    if WTO_AI_LAYER_TACTICS || WTO_AI_LAYER_FIRE_CONTROL
+      wto_perceive_update(g_world, now, WTO_AI_TACTICS_TICK_SEC, unit.pos, unit.unitTm[0], slot)
+    wto_tactics_update(g_world, now, unit.pos, unit.unitTm[0], unit.isBurn, slot, g_crowd)
   if now >= slot.nextNavAt
     slot.nextNavAt = now + WTO_AI_NAV_TICK_SEC
     wto_nav_update(g_world, now, unit.pos, unit.unitTm[0], slot)

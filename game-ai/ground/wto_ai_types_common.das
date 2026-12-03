@@ -22,12 +22,18 @@ let public WTO_ROLE_HEAVY = 2
 let public WTO_ROLE_TD = 3
 let public WTO_ROLE_SPAA = 4
 
-let public WTO_POSTURE_MARCH = 0
-let public WTO_POSTURE_DISPERSE = 1
-let public WTO_POSTURE_ENGAGE_HALT = 2
-let public WTO_POSTURE_PEEK_BACK = 4
-let public WTO_POSTURE_REVERSE_WITHDRAW = 5
-let public WTO_POSTURE_RETREAT = 6
+let public WTO_STATE_MARCH = 0
+let public WTO_STATE_RUN_AND_GUN = 1
+let public WTO_STATE_PREAIM = 2
+let public WTO_STATE_SHORT_HALT = 3
+let public WTO_STATE_RETREAT_COVER = 4
+let public WTO_STATE_COVER_RELOAD = 5
+let public WTO_STATE_RELOAD_ADVANCE = 6
+let public WTO_STATE_HULL_ANGLE = 7
+let public WTO_STATE_REPOSITION = 8
+let public WTO_STATE_DISABLED = 9
+let public WTO_STATE_DISPERSE = 10
+let public WTO_STATE_RIDGE_WITHDRAW = 11
 
 let public WTO_DRIVE_HALT = 0
 let public WTO_DRIVE_CRUISE = 1
@@ -159,9 +165,13 @@ struct public WtoCrowdSummary
 
 [safe_when_uninitialized]
 struct public WtoTacticsState
-  posture : int = 0
+  state : int = 0
+  stateEnteredAt : float = -100.0
   moveGoal : float3 = float3(0.0, 0.0, 0.0)
   desiredSpeedMps : float = 10.0
+  haltEnterAt : float = -100.0
+  haltStartShots : int = 0
+  shortHaltCooldownUntil : float = -100.0
   spaaYieldAir : bool = false
   onExposedRidge : bool = false
   ridgeEnterAt : float = -100.0

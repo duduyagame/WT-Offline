@@ -40,6 +40,7 @@ export function readGroundAiTuning(reader: TuningReader): GroundAiTuning {
     terrain: readTerrainSection(reader.object('terrain')),
     navigation: readNavigationSection(reader.object('navigation')),
     perception: readPerceptionSection(reader.object('perception')),
+    stateMachine: readStateMachineSection(reader.object('stateMachine')),
     tactics: readTacticsSection(reader.object('tactics')),
     fireControl: readFireControlSection(reader.object('fireControl')),
     diagnostics: {
@@ -186,6 +187,15 @@ function readPerceptionSection(perc: TuningReader): GroundAiTuning['perception']
     decayPerSec: perc.number('decayPerSec', { min: 0.2, max: 10.0 }),
     frontConeHalfDeg: perc.number('frontConeHalfDeg', { min: 10, max: 90 }),
     peripheralCloseM: perc.number('peripheralCloseM', { min: 30, max: 250 }),
+  };
+}
+
+function readStateMachineSection(sm: TuningReader): GroundAiTuning['stateMachine'] {
+  return {
+    preaimAngleDeg: sm.number('preaimAngleDeg', { min: 1.0, max: 30.0 }),
+    shortHaltMaxSec: sm.number('shortHaltMaxSec', { min: 0.5, max: 12.0 }),
+    shortHaltCooldownSec: sm.number('shortHaltCooldownSec', { min: 0.5, max: 20.0 }),
+    turnLaunchSpeedMps: sm.number('turnLaunchSpeedMps', { min: 0.5, max: 6.0 }),
   };
 }
 

@@ -92,6 +92,12 @@ export interface GroundAiConfig {
     readonly frontConeHalfDeg: number;
     readonly peripheralCloseM: number;
   };
+  readonly stateMachine: {
+    readonly preaimAngleDeg: number;
+    readonly shortHaltMaxSec: number;
+    readonly shortHaltCooldownSec: number;
+    readonly turnLaunchSpeedMps: number;
+  };
   readonly tactics: {
     readonly visionRangeM: number;
     readonly visionFovDeg: number;
@@ -235,6 +241,10 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_PERC_DECAY_PER_SEC', 'float', c.perception.decayPerSec],
     ['WTO_AI_PERC_FRONT_CONE_DEG', 'float', c.perception.frontConeHalfDeg],
     ['WTO_AI_PERC_PERIPH_CLOSE_M', 'float', c.perception.peripheralCloseM],
+    ['WTO_AI_SM_PREAIM_DEG', 'float', c.stateMachine.preaimAngleDeg],
+    ['WTO_AI_SM_SHORT_HALT_MAX_SEC', 'float', c.stateMachine.shortHaltMaxSec],
+    ['WTO_AI_SM_SHORT_HALT_COOLDOWN_SEC', 'float', c.stateMachine.shortHaltCooldownSec],
+    ['WTO_AI_SM_TURN_LAUNCH_MPS', 'float', c.stateMachine.turnLaunchSpeedMps],
     ['WTO_AI_TACTICS_VISION_RANGE_M', 'float', c.tactics.visionRangeM],
     ['WTO_AI_TACTICS_VISION_FOV_DEG', 'float', c.tactics.visionFovDeg],
     ['WTO_AI_TACTICS_PERIPHERAL_RANGE_M', 'float', c.tactics.peripheralRangeM],

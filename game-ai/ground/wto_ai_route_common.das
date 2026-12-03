@@ -156,7 +156,8 @@ def public wto_route_select_waypoint(world : WtoWorldSnap const&; now : float;
       return rt.detourPos
     rt.detourValid = false
 
-  let useWing = slot.tactics.posture == WTO_POSTURE_MARCH
+  let st = slot.tactics.state
+  let useWing = st == WTO_STATE_MARCH || st == WTO_STATE_PREAIM || st == WTO_STATE_RELOAD_ADVANCE
   if useWing
     wto_ensure_wing_relay(world, myPos, finalGoal, slot)
   if useWing && rt.wingRelayValid && wto_xz_dist_sq(myPos, rt.wingRelayPos) <= 625.0
