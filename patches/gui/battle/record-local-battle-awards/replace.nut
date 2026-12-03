@@ -49,6 +49,8 @@ function wtoAppendBattleLog(key, entry) {
 
 function wtoBannerReward(awards, unit, ev) {
   let code = ev?.messageCode ?? -1
+  if (code == EXP_EVENT_INEFFECTIVE_HIT)
+    return { wp = 0, exp = 0 }
   let isCapture = code == EXP_EVENT_CAPTURE_ZONE
   let expClass = ev?.expClass ?? ""
   let group = isCapture ? "own" : (awards?.groups?[expClass] ?? "ground")

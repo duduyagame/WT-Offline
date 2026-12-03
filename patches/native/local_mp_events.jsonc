@@ -1,5 +1,5 @@
-// Combat events on the LocalMP host (native/wto-net/src/local_mp_events.c): assists, captures, hits,
-// critical and severe damage, counted and reported as award facts.
+// Combat events on the LocalMP host (native/wto-net/src/local_mp_events.c): assists, captures,
+// effective and ineffective hits, and severe damage, reported as award facts.
 // Without it: assists, captures and damage events score nothing in LocalMP battles.
 {
   "module": "local_mp_events",
@@ -45,7 +45,7 @@
         }
       ]
     },
-    // A caller of the hit / critical hit dispatch.
+    // Flushes effective / ineffective hits. The site key also identifies this capture in version records.
     // 2.61.0.37: 0xff85ea
     "caller_hit_crit": {
       "variants": [

@@ -131,7 +131,7 @@ static const LmpValueSpec SPECS[] = {
     O(KILLS, "stat_ship_severe.field", mp_ship_severe_dmg),
 
     A(EVENTS, "dispatch_assist", dispatch_assist), A(EVENTS, "caller_capture_zone.call", dispatch_capture_zone),
-    A(EVENTS, "caller_hit_crit.call", dispatch_hit_crit), A(EVENTS, "caller_severe_damage.call", dispatch_severe_damage),
+    A(EVENTS, "caller_hit_crit.call", dispatch_hit), A(EVENTS, "caller_severe_damage.call", dispatch_severe_damage),
     A(EVENTS, "caller_naval_damage.call", dispatch_naval_damage), O(EVENTS, "offender_assist.assist_sent", offender_assist_sent),
 
     A(NUKE, "shell_launch", shell_launch), A(NUKE, "shell_explode", shell_explode), A(NUKE, "cta_logic_action", cta_logic_action),
@@ -155,6 +155,7 @@ static const LmpValueSpec SPECS[] = {
     A(DAMAGE_NOTICES, "avionics_exit_optic.call", avionics_exit_optic),
     O(DAMAGE_NOTICES, "hit_event_offender.offender", hit_event_offender),
     A(DAMAGE_NOTICES, "hit_watched_hero.watched_hero", watched_hero),
+    A(DAMAGE_NOTICES, "respawn_spectator.active", respawn_spectator_active),
     A(DAMAGE_NOTICES, "hit_parts_feedback.enqueue_enemy_parts", enqueue_enemy_parts),
     A(DAMAGE_NOTICES, "hit_parts_feedback.hit_cam_important", hit_cam_important),
     A(DAMAGE_NOTICES, "hit_parts_feedback.naval_hit_state", naval_hit_state),
