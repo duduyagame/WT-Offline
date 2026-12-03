@@ -11,15 +11,18 @@
 import { setParam, type BlkBlock } from '@wto/blk';
 import type { Account } from '../accounts/account-store.ts';
 import { appearance, DEFAULT_PILOT_ICON } from './profile-appearance.ts';
+import { DAILY_SPARES_BLOCK } from './profile-daily-spares.ts';
 import { clearStoreCart } from './profile-store-cart.ts';
+import { clientHangarSpares } from './profile-vehicle-state.ts';
 import { serverTimeNow } from './server-time.ts';
 
 export function clientProfile(saved: BlkBlock, account: Account): BlkBlock {
-  // Shallow-copy only the top-level lists; child blocks are never mutated here.
+  // Clone the hangar entries whose spare count has a different wire representation.
   const profile: BlkBlock = {
     name: saved.name,
     params: [...saved.params],
-    blocks: [...saved.blocks],
+    blocks: saved.blocks.filter((block) => block.name !== DAILY_SPARES_BLOCK)
+      .map((block) => block.name === 'hangar' ? clientHangarSpares(block) : block),
   };
   clearStoreCart(profile);
   const pilotIcon = appearance(profile).pilotIcon || DEFAULT_PILOT_ICON;

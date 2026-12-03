@@ -35,6 +35,7 @@ import { autoRepairVehicles, damageBattleVehicles, expensesCompensation } from '
 import { appendBattleResultLog, mergeEarnedRpItems } from './battle-result-log.ts';
 import { computeBattleRewards, type VehicleRewards } from './battle-rewards.ts';
 import { investBattleRp, type VehicleRp } from './battle-rp-investment.ts';
+import { consumeBattleSpares } from './battle-spares.ts';
 import { appendStreakLogs } from './battle-streak-log.ts';
 import type { BattleStreaks } from './battle-streaks.ts';
 import type { BattleSession } from './battle-session-store.ts';
@@ -121,13 +122,14 @@ export function settleBattle(profile: BlkBlock, report: BattleReport, session: B
   if (compensation > 0) addSilverLions(profile, compensation);
 
   const debriefing = debriefingTable('wtoDebriefing', rewards, research, unlocks, compensation);
+  const usedSpares = consumeBattleSpares(profile, session, report.spareSpawns, deps.items, deps.research.techTree);
   appendStreakLogs(profile, session, streaks);
   appendBattleResultLog(profile, session, {
     country: session.country.startsWith('country_') ? session.country : `country_${session.country}`,
     rewards,
     unlocksWp: unlocks.wp,
     weaponRefillSl,
-    usedSpares: report.usedSpares,
+    usedSpares,
     rpItems: mergeEarnedRpItems(research.rpItems),
     researchUnits: research.units,
     affectedBoosters: boosters.applied.map((booster) => booster.id),

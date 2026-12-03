@@ -110,6 +110,22 @@ void local_mp_report_airfield_spawn(const char *unit_name, int32_t base_id)
     fn_blk_dtor(blk);
 }
 
+void local_mp_report_backup_spawn(const char *unit_name, int32_t slot_id, const char *backup)
+{
+    __declspec(align(16)) uint8_t blk[LMP_BLK_SIZE];
+    uint8_t *gsd = g_game_save_data ? *g_game_save_data : NULL;
+
+    if (gsd == NULL || fn_hud_notify_script == NULL || unit_name == NULL)
+        return;
+    memset(blk, 0, sizeof(blk));
+    fn_blk_ctor(blk);
+    fn_blk_set_str(blk, "unit", unit_name);
+    fn_blk_set_str(blk, "backup", backup);
+    blk_set_int(blk, "slot", slot_id);
+    fn_hud_notify_script(gsd + LMP_GSD_OFF_HUD_QUEUE, "wtoLocalMpBackupSpawn", blk);
+    fn_blk_dtor(blk);
+}
+
 int install_local_mp_award_hooks(void)
 {
     g_game_save_data = (uint8_t **)g_lmp.game_save_data;

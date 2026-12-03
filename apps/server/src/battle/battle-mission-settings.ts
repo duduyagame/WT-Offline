@@ -72,7 +72,7 @@ export function battleMissionSettings(plan: BattleLaunchPlan, scores: Readonly<R
   setParam(settings, 'isLimitedAmmo', flag(plan.modeName !== 'air_arcade'));
   // MissionSettings defaults isLimitedFuel to false, which disables fuel consumption and HUD timers.
   setParam(settings, 'isLimitedFuel', flag(true));
-  setParam(settings, 'allowSpare', flag(!plan.selectedSlot && plan.maxRespawns !== UNLIMITED_RESPAWNS));
+  setParam(settings, 'allowSpare', flag(plan.allowSpares));
   if (plan.maxRespawns !== undefined) setParam(settings, 'maxRespawns', integer(plan.maxRespawns));
   if (plan.selectedSlot) {
     setParam(settings, 'ctaInstantDecreaseTicketsWhenNoRespawn', flag(true));

@@ -6,6 +6,7 @@
 import type { BattleSettlementContext } from '@wto/mods';
 import type { AccountStore } from '../../accounts/account-store.ts';
 import { parseBattleReport } from '../../battle/battle-report.ts';
+import { hasBattleResultLog } from '../../battle/battle-result-log.ts';
 import type { BattleSessionStore } from '../../battle/battle-session-store.ts';
 import { settleBattle, type BattleSettlementDeps } from '../../battle/battle-settlement.ts';
 import type { BattleEconomy } from '../../battle/battle-economy.ts';
@@ -62,15 +63,19 @@ export function finishBattleAction(ctx: FinishBattleContext, battle: BattleActio
     if (session.settled) {
       return { kind: 'data', blk: clientProfile(ctx.profiles.profileOf(account.userId), account) };
     }
-    const updated = ctx.profiles.update(account.userId, (profile) => {
+    const updated = ctx.profiles.updateWhen(account.userId, (profile) => {
+      // The result log and expenses are written together. A retry can arrive after the profile
+      // was saved but before the session was marked settled.
+      if (hasBattleResultLog(profile, session.roomId)) return false;
       settleBattle(profile, report, session, settlementDeps);
       battle.onAfterSettle?.({
         userId: account.userId,
         roomId: session.sessionId,
         summary: { profile, report, session },
       });
+      return true;
     });
     battle.sessions.markSettled(session.sessionId);
-    return { kind: 'data', blk: clientProfile(updated, account) };
+    return { kind: 'data', blk: clientProfile(updated ?? ctx.profiles.profileOf(account.userId), account) };
   });
 }

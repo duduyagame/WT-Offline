@@ -58,12 +58,13 @@ char *local_mp_strdup(const char *s);
 const char *local_mp_unit_name(const uint8_t *unit);
 
 /* Player state & slot tracking notifications shared with loadout module. */
-void local_mp_players_queue_spawn(int32_t slot_id, int32_t spare_type, int32_t base_id, int is_silent);
+void local_mp_players_queue_spawn(int32_t slot_id, int32_t spare_type, int32_t base_id, const char *backup, int is_silent);
 
 /* Local player events sent to the GUI scripts (local_mp_awards.c). */
 void local_mp_report_award_event(const LocalMpAwardEvent *ev);
 void local_mp_report_nuclear_strike(void);
 void local_mp_report_airfield_spawn(const char *unit_name, int32_t base_id);
+void local_mp_report_backup_spawn(const char *unit_name, int32_t slot_id, const char *backup);
 
 /* A destroyed unit that is some player's mission support unit: its reference is freed once the
  * player has been given back control (local_mp_support.c). */

@@ -1,5 +1,4 @@
-// Send the vehicle's enabled and disabled modifications with every LocalMP spawn request, and count
-// backup vehicles used for the settlement.
+// Send the vehicle's modifications and chosen backup source with each LocalMP spawn request.
 // Why the client: the battle server would read the modifications from the profile; on a LocalMP host
 // the native spawn receiver (wto_ws.dll local_mp_loadout.c) only gets what this request carries.
 // Without it: every spawned vehicle is stock (no fire extinguisher, smoke, repair kit, upgrades).
@@ -17,7 +16,10 @@
         {
           "find": "find.nut",
           "replace": "replace.nut"
-        }
+        },
+        { "find": "find-backup-choice.nut", "replace": "replace-backup-choice.nut" },
+        { "find": "find-confirm-spawn.nut", "replace": "replace-confirm-spawn.nut" },
+        { "find": "find-used-item.nut", "replace": "replace-used-item.nut" }
       ]
     }
   ]

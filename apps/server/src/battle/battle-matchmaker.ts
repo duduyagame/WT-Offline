@@ -10,7 +10,7 @@ import type { BattleSpawnRulesData } from '../game-data/datasets/battle-spawn-ru
 import type { MissionHeader } from '../game-data/datasets/multiplayer-missions.ts';
 import type { CatalogueVehicle } from '../game-data/datasets/vehicle-catalogue.ts';
 import type { GameModes, OfferedGameMode } from '../game-modes/game-modes.ts';
-import { MISSION_DIFFICULTY, SINGLE_SPAWN, modeMaxRespawns } from '../game-modes/mode-definition.ts';
+import { MISSION_DIFFICULTY, SINGLE_SPAWN, UNLIMITED_RESPAWNS, modeMaxRespawns } from '../game-modes/mode-definition.ts';
 import { serverTimeNow, serverTimeToUnixSeconds } from '../profile/server-time.ts';
 import { selectBattleCoalitions, type CoalitionPairing } from './battle-coalitions.ts';
 import { selectExtraBattleSlots, type ExtraBattleSlot } from './battle-extra-slots.ts';
@@ -73,6 +73,7 @@ export interface BattleLaunchPlan {
   readonly maxPlayers: number;
   readonly maxBots: number;
   readonly maxRespawns?: number;
+  readonly allowSpares: boolean;
   readonly tankBotRespawns: number;
   readonly airBotRespawns: number;
   readonly useTankBots: boolean;
@@ -281,6 +282,7 @@ export class BattleMatchmaker {
       maxMrank,
       maxPlayers,
       maxBots,
+      allowSpares: declaration.multiSlot !== false && maxRespawns !== SINGLE_SPAWN && maxRespawns !== UNLIMITED_RESPAWNS,
       ...(maxRespawns === undefined ? {} : { maxRespawns }),
       tankBotRespawns: this.#tuning.tankBotRespawns,
       airBotRespawns: declaration.multiSlot === false ? SINGLE_SPAWN : this.#tuning.airBotRespawns,
