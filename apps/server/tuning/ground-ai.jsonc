@@ -2,11 +2,11 @@
 // Per-client overrides live in <dataDir>/tuning/ground-ai.jsonc. The game copy build compiles the
 // layer settings into game/wtoai/wto_ai_config_common.das; the local server reads lineupWeights.
 {
-  // "stock": stock AI only, no scripts packed, stock lineup weights.
+  // "full": every custom layer (default).
   // "fire": stock movement and destinations, custom perception and fire permission.
   // "drive": custom team orders and driving, stock aiming and firing (debugging).
-  // "full": every custom layer.
-  "mode": "stock",
+  // "stock": stock AI only, no scripts packed, stock lineup weights (troubleshooting).
+  "mode": "full",
 
   // Relative pick weights of AI tank classes in a battle's bot pool. Offline values; ignored in
   // "stock" mode, where every vehicle keeps the stock weight of 1.
