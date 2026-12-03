@@ -211,7 +211,9 @@ def public wto_drive_step_phys(var unit : Unit?; unitMissionName : string;
   if now > slot.nextNavAt + WTO_AI_NAV_TICK_SEC
     wto_drive_handle_failure(gm, actor, slot, "stale_nav_tick", false)
     return
-  if wto_drive_is_immobilized(actor)
+  let immobile = wto_drive_is_immobilized(actor)
+  slot.tactics.immobilized = immobile
+  if immobile
     slot.drive.prevThr = 0.0
     slot.drive.prevStr = 0.0
     slot.drive.deadEchoSec = 0.0

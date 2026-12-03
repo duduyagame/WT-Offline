@@ -197,7 +197,7 @@ def private wto_check_stuck_watchdog(var world : WtoWorldSnap&; now : float;
 def private wto_try_reverse_drive(world : WtoWorldSnap const&; now : float;
                                   myPos, hullFwd : float3; var slot : WtoBotSlot&) : bool
   let stMode = slot.tactics.state
-  let wantTacRev = stMode == WTO_STATE_RIDGE_WITHDRAW || stMode == WTO_STATE_RETREAT_COVER
+  let wantTacRev = stMode == WTO_STATE_RIDGE_WITHDRAW || (stMode == WTO_STATE_RETREAT_COVER && slot.tactics.retreatReverse)
   if !wantTacRev && now >= slot.nav.reverseUntil
     return false
   let revGoal = wantTacRev ? slot.tactics.moveGoal : slot.nav.reverseAnchor
@@ -221,7 +221,16 @@ def public wto_nav_update(var world : WtoWorldSnap&; now : float;
   slot.nav.rearClearM = wto_terrain_hard_ray(probeBase, -hullFwd, 18.0)
   slot.nav.cliffAhead = wto_terrain_has_cliff_ahead(myPos, hullFwd, WTO_AI_TERRAIN_CREST_LOOKAHEAD_M)
 
-  if slot.tactics.state == WTO_STATE_SHORT_HALT || slot.tactics.desiredSpeedMps <= 0.05
+  if slot.tactics.state == WTO_STATE_HULL_ANGLE
+    slot.nav.stuckCheckAt = now + WTO_AI_NAV_STUCK_WINDOW_SEC
+    let wishAngle = wto_xz_normalize(slot.tactics.hullAngleDir, hullFwd)
+    let angErr = acos(clamp(dot(wishAngle, hullFwd), -1.0, 1.0)) * WTO_RAD_TO_DEG
+    if angErr > 8.0
+      wto_set_drive_cmd(slot.driveCmd, WTO_DRIVE_PIVOT, myPos + wishAngle * 14.0, wishAngle, 0.0, slot.nav.frontClearM, slot.nav.rearClearM)
+    else
+      wto_set_drive_cmd(slot.driveCmd, WTO_DRIVE_HALT, myPos, hullFwd, 0.0, slot.nav.frontClearM, slot.nav.rearClearM)
+    return
+  if slot.tactics.state == WTO_STATE_SHORT_HALT || slot.tactics.state == WTO_STATE_COVER_RELOAD || slot.tactics.desiredSpeedMps <= 0.05
     slot.nav.stuckCheckAt = now + WTO_AI_NAV_STUCK_WINDOW_SEC
     wto_handle_stationary_engage(myPos, hullFwd, slot)
     return

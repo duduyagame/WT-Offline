@@ -191,11 +191,28 @@ function readPerceptionSection(perc: TuningReader): GroundAiTuning['perception']
 }
 
 function readStateMachineSection(sm: TuningReader): GroundAiTuning['stateMachine'] {
+  const coverMinDistM = sm.number('coverMinDistM', { min: 2.0, max: 30.0 });
+  const coverMaxDistM = sm.number('coverMaxDistM', { min: 6.0, max: 80.0 });
+  if (coverMaxDistM <= coverMinDistM) {
+    throw new TuningError('tuning file ground-ai.jsonc: stateMachine.coverMaxDistM must be > coverMinDistM');
+  }
   return {
     preaimAngleDeg: sm.number('preaimAngleDeg', { min: 1.0, max: 30.0 }),
     shortHaltMaxSec: sm.number('shortHaltMaxSec', { min: 0.5, max: 12.0 }),
     shortHaltCooldownSec: sm.number('shortHaltCooldownSec', { min: 0.5, max: 20.0 }),
     turnLaunchSpeedMps: sm.number('turnLaunchSpeedMps', { min: 0.5, max: 6.0 }),
+    coverMinDistM,
+    coverMaxDistM,
+    coverRetreatBudgetSec: sm.number('coverRetreatBudgetSec', { min: 1.5, max: 20.0 }),
+    reloadAdvanceAngleDeg: sm.number('reloadAdvanceAngleDeg', { min: 0.0, max: 45.0 }),
+    hullAngleTriggerDeg: sm.number('hullAngleTriggerDeg', { min: 15.0, max: 75.0 }),
+    hullAngleTargetDeg: sm.number('hullAngleTargetDeg', { min: 0.0, max: 35.0 }),
+    maxTotalHaltSec: sm.number('maxTotalHaltSec', { min: 3.0, max: 40.0 }),
+    stalemateMissShots: sm.int('stalemateMissShots', { min: 1, max: 8 }),
+    stalemateNoShotHalts: sm.int('stalemateNoShotHalts', { min: 1, max: 6 }),
+    repositionMinMoveM: sm.number('repositionMinMoveM', { min: 5.0, max: 80.0 }),
+    repositionStepM: sm.number('repositionStepM', { min: 15.0, max: 120.0 }),
+    repairSafeEnemyDistM: sm.number('repairSafeEnemyDistM', { min: 30.0, max: 400.0 }),
   };
 }
 

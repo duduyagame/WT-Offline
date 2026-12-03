@@ -33,6 +33,7 @@ require %appGame.wtoai.wto_ai_tactics_common
 require %appGame.wtoai.wto_ai_nav_common
 require %appGame.wtoai.wto_ai_drive_common
 require %appGame.wtoai.wto_ai_fire_common
+require %appGame.wtoai.wto_ai_diag_common
 
 var private @safe_when_uninitialized g_world : WtoWorldSnap
 var private @safe_when_uninitialized g_crowd : WtoCrowdSummary
@@ -105,59 +106,6 @@ def private wto_phys_slot_available() : bool
         return false
   return true
 
-[never_inline]
-def private wto_log_bot_and_cap_samples()
-  var sampled = 0
-  for i in range(WTO_MAX_BOTS)
-    if !g_bots[i].used || sampled >= 2
-      continue
-    assume b = g_bots[i]
-    print("WTO_AI|BOT_SAMPLE|eid={uint(b.eid)}|role={b.spec.role}|stab={b.spec.hasVertStab}|v0={b.fire.activeSpeedMps}|st={b.tactics.state}|allyD={b.crowd.nearestAllyDistM}|clust={b.crowd.clusterAllyCount}|ridge={b.tactics.onExposedRidge}|los={b.perceive.hasClearLos}|fc={b.fire.gunReady}/{b.fire.reloading}/{b.fire.lastAligned}|err={b.fire.lastAimErrDeg}|omB={b.fire.barrelOmegaDegSec}|mode={b.driveCmd.mode}|v={b.drive.lastVFwd}|clr={b.nav.frontClearM}/{b.nav.rearClearM}|wp={b.route.corridorIdx}/{b.route.corridorLen}|proj={b.route.lastStartOk}/{b.route.lastGoalOk}\n")
-    sampled++
-  for c in range(g_world.capCount)
-    assume z = g_world.caps[c]
-    print("WTO_AI|CAP|idx={c}|owner={z.ownerArmy}|rad={z.radius}|prog={z.progress}\n")
-
-[never_inline]
-def private wto_log_telemetry(now : float)
-  var active = 0
-  var routeB = 0
-  var revNow = 0
-  var engNow = 0
-  var dispNow = 0
-  var ridgeNow = 0
-  var revEvents = 0
-  var ridgeWithdraws = 0
-  var detours = 0
-  var shots = 0
-  var errSum = 0.0
-  var maxErr = 0.0
-  var roles : int[5]
-  for r in range(5)
-    roles[r] = 0
-  for i in range(WTO_MAX_BOTS)
-    if !g_bots[i].used
-      continue
-    assume b = g_bots[i]
-    active++
-    roles[clamp(b.spec.role, 0, 4)]++
-    routeB += b.drive.routeBOwned ? 1 : 0
-    revNow += b.driveCmd.mode == WTO_DRIVE_REVERSE ? 1 : 0
-    engNow += b.tactics.state == WTO_STATE_SHORT_HALT ? 1 : 0
-    dispNow += b.tactics.state == WTO_STATE_DISPERSE ? 1 : 0
-    ridgeNow += b.tactics.onExposedRidge ? 1 : 0
-    revEvents += b.nav.reverseCount
-    ridgeWithdraws += b.nav.ridgeWithdrawEvents
-    detours += b.route.detourCount
-    shots += b.fire.shotCount
-    errSum += b.fire.shotErrSumDeg
-    maxErr = max(maxErr, b.fire.maxShotErrDeg)
-  let avgErr = shots > 0 ? (errSum / float(shots)) : 0.0
-  let jams = wto_world_active_jams(g_world, now)
-  let nm1 = pathfinder_is_loaded_ex(1)
-  print("WTO_AI|STAT|t={now}|bots={active}|roles={roles[0]}/{roles[1]}/{roles[2]}/{roles[3]}/{roles[4]}|crowd={g_crowd.crowdedBotCount}|maxClust={g_crowd.maxClusterSize}|minAllyD={g_crowd.minPairDistM}|dispNow={dispNow}|dispEv={g_crowd.disperseEvents}|ridgeNow={ridgeNow}|ridgeRevEv={ridgeWithdraws}|eng={engNow}|revNow={revNow}|revEv={revEvents}|jams={jams}|detours={detours}|shots={shots}|avgAimErr={avgErr}|maxAimErr={maxErr}|routeB={routeB}|caps={g_world.capCount}|nm1={nm1}\n")
-  wto_log_bot_and_cap_samples()
-
 [es(tag=server, on_event=(EventMissionUnload, EventEntityManagerBeforeClear, EventEcsMissionLoaded))]
 def wto_ai_mission_reset_es(evt : Event)
   wto_reset_runtime()
@@ -181,6 +129,11 @@ def wto_ai_unit_dead_es(evt : Event; eid : EntityId; unit__ref : UnitRef)
       wto_drive_request_control(eid, 0)
     g_bots[idx] = WtoBotSlot()
     g_cmd_dirty = true
+  for i in range(WTO_MAX_BOTS)
+    if g_bots[i].used && g_bots[i].tactics.engageTargetEid == eid
+      g_bots[i].tactics.engageShotsNoEffect = 0
+      g_bots[i].tactics.engageNoShotHalts = 0
+      g_bots[i].tactics.engageTotalHaltSec = 0.0
 
 [es(tag=server, on_disappear, on_event=EventUnitRespawn)]
 def wto_ai_unit_cleanup_es(evt : Event; eid : EntityId)
@@ -190,22 +143,40 @@ def wto_ai_unit_cleanup_es(evt : Event; eid : EntityId)
       wto_drive_request_control(eid, 0)
     g_bots[idx] = WtoBotSlot()
     g_cmd_dirty = true
+  for i in range(WTO_MAX_BOTS)
+    if g_bots[i].used && g_bots[i].tactics.engageTargetEid == eid
+      g_bots[i].tactics.engageShotsNoEffect = 0
+      g_bots[i].tactics.engageNoShotHalts = 0
+      g_bots[i].tactics.engageTotalHaltSec = 0.0
 
 [es(tag=server)]
 def wto_ai_unit_damage_es(evt : EventUnitDamage; eid : EntityId; unit__ref : UnitRef)
   if !wto_any_layer_active() || !WTO_AI_LAYER_TACTICS
     return
-  let idx = wto_find_slot(eid)
   let offEid = evt.offender.eid
   let u = unit__ref.unit
-  if idx < 0 || u == null || !offEid || offEid == eid
+  if u == null || !offEid || offEid == eid
+    return
+  let now = float(get_app().usefulTotalTime)
+  let vicArmy = int(u.army)
+  // Outgoing effective damage confirmation for our firing bot (resets stalemate counters).
+  let offBotIdx = wto_find_slot(offEid)
+  if offBotIdx >= 0 && g_bots[offBotIdx].army != vicArmy && uint(evt.hpFixed) < uint(evt.prevHpFixed)
+    assume tac = g_bots[offBotIdx].tactics
+    if tac.engageTargetEid == eid || g_bots[offBotIdx].perceive.targetEid == eid
+      tac.engageShotsNoEffect = 0
+      tac.engageNoShotHalts = 0
+      tac.lastEffectAt = now
+  // Incoming hit direction cue for our damaged bot (never leaks hidden offender coords).
+  let idx = wto_find_slot(eid)
+  if idx < 0
     return
   let offUnitIdx = wto_world_find_unit(g_world, offEid)
   if offUnitIdx >= 0 && g_world.units[offUnitIdx].army == g_bots[idx].army
     return
   let imp = evt.pos - u.pos
   g_bots[idx].perceive.lastHitYawRad = (imp.x * imp.x + imp.z * imp.z) > 0.04 ? atan2(imp.z, imp.x) : atan2(u.unitTm[0].z, u.unitTm[0].x)
-  g_bots[idx].perceive.lastDamagedAt = float(get_app().usefulTotalTime)
+  g_bots[idx].perceive.lastDamagedAt = now
   g_bots[idx].perceive.lastOffenderEid = offEid
 
 [es(tag=server, before=wto_ai_pipeline_es)]
@@ -236,11 +207,12 @@ def wto_ai_world_tick_es(act : UpdateStageInfoAct)
     wto_commander_update_all(g_world, now, zoneChanged, g_bots)
   if WTO_AI_DIAG_TELEMETRY && now >= g_next_diag_at
     g_next_diag_at = now + WTO_AI_DIAG_INTERVAL_SEC
-    wto_log_telemetry(now)
+    wto_diag_log_telemetry(g_world, now, g_bots, g_crowd)
 
 [es(tag=server, no_order)]
 def wto_ai_pipeline_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref : UnitRef&;
-                       unit__className : string = "")
+                       unit__className : string = "";
+                       repair_system_remaining_repair_time : float = -1.0)
   if !wto_any_layer_active() || !g_world.valid
     return
   var unit = unit__ref.unit
@@ -262,7 +234,7 @@ def wto_ai_pipeline_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref :
     slot.nextTacticsAt = now + WTO_AI_TACTICS_TICK_SEC
     if WTO_AI_LAYER_TACTICS || WTO_AI_LAYER_FIRE_CONTROL
       wto_perceive_update(g_world, now, WTO_AI_TACTICS_TICK_SEC, unit.pos, unit.unitTm[0], slot)
-    wto_tactics_update(g_world, now, unit.pos, unit.unitTm[0], unit.isBurn, slot, g_crowd)
+    wto_tactics_update(g_world, now, WTO_AI_TACTICS_TICK_SEC, unit.pos, unit.unitTm[0], unit.isBurn, repair_system_remaining_repair_time, slot, g_crowd)
   if now >= slot.nextNavAt
     slot.nextNavAt = now + WTO_AI_NAV_TICK_SEC
     wto_nav_update(g_world, now, unit.pos, unit.unitTm[0], slot)

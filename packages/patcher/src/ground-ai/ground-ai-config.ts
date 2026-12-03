@@ -97,6 +97,18 @@ export interface GroundAiConfig {
     readonly shortHaltMaxSec: number;
     readonly shortHaltCooldownSec: number;
     readonly turnLaunchSpeedMps: number;
+    readonly coverMinDistM: number;
+    readonly coverMaxDistM: number;
+    readonly coverRetreatBudgetSec: number;
+    readonly reloadAdvanceAngleDeg: number;
+    readonly hullAngleTriggerDeg: number;
+    readonly hullAngleTargetDeg: number;
+    readonly maxTotalHaltSec: number;
+    readonly stalemateMissShots: number;
+    readonly stalemateNoShotHalts: number;
+    readonly repositionMinMoveM: number;
+    readonly repositionStepM: number;
+    readonly repairSafeEnemyDistM: number;
   };
   readonly tactics: {
     readonly visionRangeM: number;
@@ -245,6 +257,18 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_SM_SHORT_HALT_MAX_SEC', 'float', c.stateMachine.shortHaltMaxSec],
     ['WTO_AI_SM_SHORT_HALT_COOLDOWN_SEC', 'float', c.stateMachine.shortHaltCooldownSec],
     ['WTO_AI_SM_TURN_LAUNCH_MPS', 'float', c.stateMachine.turnLaunchSpeedMps],
+    ['WTO_AI_SM_COVER_MIN_DIST_M', 'float', c.stateMachine.coverMinDistM],
+    ['WTO_AI_SM_COVER_MAX_DIST_M', 'float', c.stateMachine.coverMaxDistM],
+    ['WTO_AI_SM_COVER_RETREAT_SEC', 'float', c.stateMachine.coverRetreatBudgetSec],
+    ['WTO_AI_SM_RELOAD_ADV_DEG', 'float', c.stateMachine.reloadAdvanceAngleDeg],
+    ['WTO_AI_SM_HULL_ANGLE_TRIG_DEG', 'float', c.stateMachine.hullAngleTriggerDeg],
+    ['WTO_AI_SM_HULL_ANGLE_TGT_DEG', 'float', c.stateMachine.hullAngleTargetDeg],
+    ['WTO_AI_SM_MAX_TOTAL_HALT_SEC', 'float', c.stateMachine.maxTotalHaltSec],
+    ['WTO_AI_SM_STALE_MISS_SHOTS', 'int', c.stateMachine.stalemateMissShots],
+    ['WTO_AI_SM_STALE_NOSHOT_HALTS', 'int', c.stateMachine.stalemateNoShotHalts],
+    ['WTO_AI_SM_REPOS_MIN_MOVE_M', 'float', c.stateMachine.repositionMinMoveM],
+    ['WTO_AI_SM_REPOS_STEP_M', 'float', c.stateMachine.repositionStepM],
+    ['WTO_AI_SM_REPAIR_SAFE_DIST_M', 'float', c.stateMachine.repairSafeEnemyDistM],
     ['WTO_AI_TACTICS_VISION_RANGE_M', 'float', c.tactics.visionRangeM],
     ['WTO_AI_TACTICS_VISION_FOV_DEG', 'float', c.tactics.visionFovDeg],
     ['WTO_AI_TACTICS_PERIPHERAL_RANGE_M', 'float', c.tactics.peripheralRangeM],

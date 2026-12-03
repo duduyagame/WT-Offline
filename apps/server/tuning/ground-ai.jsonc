@@ -113,7 +113,19 @@
     "preaimAngleDeg": 8.0,
     "shortHaltMaxSec": 3.0,
     "shortHaltCooldownSec": 4.0,
-    "turnLaunchSpeedMps": 2.1
+    "turnLaunchSpeedMps": 2.1,
+    "coverMinDistM": 6.0,
+    "coverMaxDistM": 24.0,
+    "coverRetreatBudgetSec": 6.0,
+    "reloadAdvanceAngleDeg": 18.0,
+    "hullAngleTriggerDeg": 30.0,
+    "hullAngleTargetDeg": 15.0,
+    "maxTotalHaltSec": 12.0,
+    "stalemateMissShots": 2,
+    "stalemateNoShotHalts": 2,
+    "repositionMinMoveM": 20.0,
+    "repositionStepM": 48.0,
+    "repairSafeEnemyDistM": 140.0
   },
 
   "tactics": {

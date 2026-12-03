@@ -172,6 +172,24 @@ struct public WtoTacticsState
   haltEnterAt : float = -100.0
   haltStartShots : int = 0
   shortHaltCooldownUntil : float = -100.0
+  immobilized : bool = false
+  lastCoverPos : float3 = float3(0.0, 0.0, 0.0)
+  lastCoverValid : bool = false
+  lastCoverAt : float = -100.0
+  retreatTarget : float3 = float3(0.0, 0.0, 0.0)
+  retreatUntil : float = -100.0
+  retreatReverse : bool = false
+  hullAngleDir : float3 = float3(1.0, 0.0, 0.0)
+  repositionGoal : float3 = float3(0.0, 0.0, 0.0)
+  repositionOrigin : float3 = float3(0.0, 0.0, 0.0)
+  repositionActive : bool = false
+  engageTargetEid : EntityId = INVALID_ENTITY_ID
+  engageShotsNoEffect : int = 0
+  engageNoShotHalts : int = 0
+  engageTotalHaltSec : float = 0.0
+  lastEffectAt : float = -100.0
+  repairCoverGoal : float3 = float3(0.0, 0.0, 0.0)
+  repairCoverValid : bool = false
   spaaYieldAir : bool = false
   onExposedRidge : bool = false
   ridgeEnterAt : float = -100.0
@@ -180,9 +198,6 @@ struct public WtoTacticsState
   withdrawUntil : float = -100.0
   disperseGoal : float3 = float3(0.0, 0.0, 0.0)
   disperseUntil : float = -100.0
-  peekHomePos : float3 = float3(0.0, 0.0, 0.0)
-  peekUntil : float = -100.0
-  peekCooldownUntil : float = -100.0
 
 [safe_when_uninitialized]
 struct public WtoRouteState
