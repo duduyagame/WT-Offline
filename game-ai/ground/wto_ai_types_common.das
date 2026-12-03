@@ -242,6 +242,7 @@ struct public WtoDriveCmd
 struct public WtoDriveState
   routeBOwned : bool = false
   routeAFallback : bool = false
+  nextControlRequestAt : float = -1.0
   deadEchoSec : float = 0.0
   prevYaw : float = 0.0
   prevYawAt : float = -100.0

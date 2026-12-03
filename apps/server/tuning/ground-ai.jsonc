@@ -51,10 +51,12 @@
   },
 
   "navigation": {
+    // "vehicle_phys" uses custom inputs with native ownership. "movesys" keeps stock movement.
     "driveMode": "vehicle_phys",
     "maxPhysBots": 64,
     "steerSign": 1.0,
     "deadEchoSec": 1.2,
+    "controlTimeoutSec": 1.0,
     "cornerBrakeAccel": 1.75,
     "pivotAngleDeg": 75.0,
     "stuckWindowSec": 3.6,

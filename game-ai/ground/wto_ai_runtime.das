@@ -49,6 +49,8 @@ def private wto_reset_runtime()
   g_next_macro_at = 0.0
   g_next_diag_at = 0.0
   for i in range(WTO_MAX_BOTS)
+    if g_bots[i].drive.routeBOwned
+      wto_drive_request_control(g_bots[i].eid, 0)
     g_bots[i] = WtoBotSlot()
 
 [never_inline]
@@ -157,12 +159,16 @@ def wto_ai_unit_dead_es(evt : Event; eid : EntityId; unit__ref : UnitRef)
     wto_world_record_death(g_world, int(u.army), u.pos, float(get_app().usefulTotalTime))
   let idx = wto_find_slot(eid)
   if idx >= 0
+    if g_bots[idx].drive.routeBOwned
+      wto_drive_request_control(eid, 0)
     g_bots[idx] = WtoBotSlot()
 
 [es(tag=server, on_disappear, on_event=EventUnitRespawn)]
 def wto_ai_unit_cleanup_es(evt : Event; eid : EntityId)
   let idx = wto_find_slot(eid)
   if idx >= 0
+    if g_bots[idx].drive.routeBOwned
+      wto_drive_request_control(eid, 0)
     g_bots[idx] = WtoBotSlot()
 
 [es(tag=server)]
@@ -192,6 +198,8 @@ def wto_ai_world_tick_es(act : UpdateStageInfoAct)
   for i in range(WTO_MAX_BOTS)
     if g_bots[i].used && (now - g_bots[i].lastSeenAt) > 3.5
       g_bots[i] = WtoBotSlot()
+  if !g_world.valid
+    print("WTO_AI|RUNTIME_READY\n")
   wto_world_refresh(now, g_world)
   wto_crowd_update_all(g_world, g_bots, g_crowd)
   if WTO_AI_LAYER_MACRO && now >= g_next_macro_at
@@ -203,7 +211,7 @@ def wto_ai_world_tick_es(act : UpdateStageInfoAct)
 
 [es(tag=server, no_order)]
 def wto_ai_pipeline_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref : UnitRef&;
-                       unit__missionName : string; unit__className : string = "")
+                       unit__className : string = "")
   if !wto_any_layer_active() || !g_world.valid
     return
   var unit = unit__ref.unit
@@ -221,17 +229,12 @@ def wto_ai_pipeline_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref :
   if !slot.prepared
     slot.prepared = true
     wto_specs_load(eid, unit__className, unit, gm, slot.spec)
-    if WTO_AI_LAYER_NAVIGATION
-      wto_drive_prepare_unit(unit__missionName)
   if now >= slot.nextTacticsAt
     slot.nextTacticsAt = now + WTO_AI_TACTICS_TICK_SEC
     wto_tactics_update(g_world, now, WTO_AI_TACTICS_TICK_SEC, unit.pos, unit.unitTm[0], unit.isBurn, slot, g_crowd)
   if now >= slot.nextNavAt
     slot.nextNavAt = now + WTO_AI_NAV_TICK_SEC
     wto_nav_update(g_world, now, unit.pos, unit.unitTm[0], slot)
-    let usingPhys = WTO_AI_NAV_DRIVE_MODE == "vehicle_phys" && slot.drive.routeBOwned && !slot.drive.routeAFallback
-    if !usingPhys
-      wto_drive_apply_movesys(unit, slot.driveCmd)
   wto_fire_update(g_world, unit, now, act.dt, slot)
 
 [es(tag=server, after=wto_ai_pipeline_es)]

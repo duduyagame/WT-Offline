@@ -130,7 +130,11 @@ export function buildGameCopy(inputs: GameCopyInputs): GameCopyBuild {
 
   const executable = patchExecutableWithMods(inputs.stock.executable, folders.exe, enabledMods);
   const stockImage = new PeImage(inputs.stock.executable);
-  const native = resolveNativeModules(stockImage, loadNativeModules(folders.native));
+  const customGroundDrive = groundAiActive && inputs.groundAi?.config.layers.navigation &&
+    inputs.groundAi.config.navigation.driveMode === 'vehicle_phys';
+  const nativeDefinitions = loadNativeModules(folders.native)
+    .filter((module) => customGroundDrive || module.module !== 'local_mp_ground_ai');
+  const native = resolveNativeModules(stockImage, nativeDefinitions);
   const core = buildCorePacks(inputs, endpoint, folders.gui, enabledMods, packOverlays);
 
   const executableFolder = dirname(GAME_FILES.executable);
