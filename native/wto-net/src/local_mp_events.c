@@ -111,6 +111,9 @@ static void __fastcall hook_iground_award_assists(uint8_t *victim)
     orig_iground_award_assists(victim);
 
     if (local_mp_is_host() && victim != NULL && arr != NULL && count > 0) {
+        uint32_t post_count = *(uint32_t *)(victim + LMP_IGM_OFF_OFFENDERS_CNT);
+        if (post_count < count)
+            count = post_count;
         arr = *(uint8_t **)(victim + LMP_IGM_OFF_OFFENDERS_PTR);
         for (i = 0; arr != NULL && i < count; i++) {
             uint8_t *off = arr + i * LMP_OFFENDER_STRIDE;
