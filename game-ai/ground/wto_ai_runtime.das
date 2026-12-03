@@ -21,11 +21,12 @@ require %appGame.wt_events
 require %game.events
 require %game.unit.unit_events
 require %appGame.wtoai.wto_ai_config_common
+require %appGame.wtoai.wto_ai_order_common
 require %appGame.wtoai.wto_ai_types_common
 require %appGame.wtoai.wto_ai_specs_common
 require %appGame.wtoai.wto_ai_world_common
 require %appGame.wtoai.wto_ai_crowd_common
-require %appGame.wtoai.wto_ai_macro_common
+require %appGame.wtoai.wto_ai_commander_common
 require %appGame.wtoai.wto_ai_tactics_common
 require %appGame.wtoai.wto_ai_nav_common
 require %appGame.wtoai.wto_ai_drive_common
@@ -35,7 +36,9 @@ var private @safe_when_uninitialized g_world : WtoWorldSnap
 var private @safe_when_uninitialized g_crowd : WtoCrowdSummary
 var private @safe_when_uninitialized g_bots : WtoBotSlot[64]
 var private g_last_world_frame : float = -1.0
-var private g_next_macro_at : float = 0.0
+var private g_next_cmd_at : float = 0.0
+var private g_cmd_dirty : bool = true
+var private g_last_zone_ver : int = -1
 var private g_next_diag_at : float = 0.0
 
 def private wto_any_layer_active() : bool
@@ -46,7 +49,9 @@ def private wto_reset_runtime()
   wto_world_reset(g_world)
   g_crowd = WtoCrowdSummary()
   g_last_world_frame = -1.0
-  g_next_macro_at = 0.0
+  g_next_cmd_at = 0.0
+  g_cmd_dirty = true
+  g_last_zone_ver = -1
   g_next_diag_at = 0.0
   for i in range(WTO_MAX_BOTS)
     if g_bots[i].drive.routeBOwned
@@ -82,6 +87,7 @@ def private wto_acquire_slot(eid : EntityId; army : int; now : float) : int
     g_bots[freeIdx].nextTacticsAt = now + float(freeIdx % 8) * (WTO_AI_TACTICS_TICK_SEC / 8.0)
     g_bots[freeIdx].nextNavAt = now + float(freeIdx % 10) * (WTO_AI_NAV_TICK_SEC / 10.0)
     g_bots[freeIdx].route.nextReplanAt = now + float(freeIdx % 12) * 0.2
+    g_cmd_dirty = true
   return freeIdx
 
 [never_inline]
@@ -153,16 +159,25 @@ def private wto_log_telemetry(now : float)
 def wto_ai_mission_reset_es(evt : Event)
   wto_reset_runtime()
 
+[es(tag=server)]
+def wto_ai_zone_captured_es(evt : EventZoneCaptured)
+  if !wto_any_layer_active()
+    return
+  g_world.zoneVersion++
+  g_cmd_dirty = true
+  print("WTO_AI|ZONE_CAP|area={evt.areaId}|from={int(evt.wasArmy)}|to={int(evt.army)}\n")
+
 [es(tag=server, on_event=(EventOnUnitDead, EventUnitBecameDead))]
 def wto_ai_unit_dead_es(evt : Event; eid : EntityId; unit__ref : UnitRef)
   let u = unit__ref.unit
   if u != null && as_gm(u) != null && (int(u.army) == 1 || int(u.army) == 2)
-    wto_world_record_death(g_world, int(u.army), u.pos, float(get_app().usefulTotalTime))
+    wto_world_record_death(g_world, eid, int(u.army), u.pos, float(get_app().usefulTotalTime))
   let idx = wto_find_slot(eid)
   if idx >= 0
     if g_bots[idx].drive.routeBOwned
       wto_drive_request_control(eid, 0)
     g_bots[idx] = WtoBotSlot()
+    g_cmd_dirty = true
 
 [es(tag=server, on_disappear, on_event=EventUnitRespawn)]
 def wto_ai_unit_cleanup_es(evt : Event; eid : EntityId)
@@ -171,6 +186,7 @@ def wto_ai_unit_cleanup_es(evt : Event; eid : EntityId)
     if g_bots[idx].drive.routeBOwned
       wto_drive_request_control(eid, 0)
     g_bots[idx] = WtoBotSlot()
+    g_cmd_dirty = true
 
 [es(tag=server)]
 def wto_ai_unit_damage_es(evt : EventUnitDamage; eid : EntityId)
@@ -203,9 +219,14 @@ def wto_ai_world_tick_es(act : UpdateStageInfoAct)
     print("WTO_AI|RUNTIME_READY\n")
   wto_world_refresh(now, g_world)
   wto_crowd_update_all(g_world, g_bots, g_crowd)
-  if WTO_AI_LAYER_MACRO && now >= g_next_macro_at
-    g_next_macro_at = now + WTO_AI_MACRO_TICK_SEC
-    wto_macro_update_all(g_world, now, g_bots)
+  let zoneChanged = g_world.zoneVersion != g_last_zone_ver
+  if zoneChanged
+    g_last_zone_ver = g_world.zoneVersion
+    g_cmd_dirty = true
+  if WTO_AI_LAYER_MACRO && (now >= g_next_cmd_at || g_cmd_dirty)
+    g_next_cmd_at = now + WTO_AI_CMD_REBALANCE_SEC
+    g_cmd_dirty = false
+    wto_commander_update_all(g_world, now, zoneChanged, g_bots)
   if WTO_AI_DIAG_TELEMETRY && now >= g_next_diag_at
     g_next_diag_at = now + WTO_AI_DIAG_INTERVAL_SEC
     wto_log_telemetry(now)

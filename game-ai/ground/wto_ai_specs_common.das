@@ -50,11 +50,13 @@ def private wto_parse_turret_limits(turretBlk : DataBlock const?; var spec : Wto
     maxPitch = max(maxPitch, lim2.w)
   let limitsBlk = *turretBlk |> datablock_get_block_by_name("limits")
   if limitsBlk != null
-    let yawRange = *limitsBlk |> datablock_getPoint2("yaw", float2(-180.0, 180.0))
-    let pitchRange = *limitsBlk |> datablock_getPoint2("pitch", float2(-8.0, 22.0))
-    maxAbsYaw = max(maxAbsYaw, max(abs(yawRange.x), abs(yawRange.y)))
-    minPitch = min(minPitch, pitchRange.x)
-    maxPitch = max(maxPitch, pitchRange.y)
+    let yawRange = *limitsBlk |> datablock_getPoint2("yaw", float2(0.0, 0.0))
+    let pitchRange = *limitsBlk |> datablock_getPoint2("pitch", float2(0.0, 0.0))
+    if abs(yawRange.x) > 0.1 || abs(yawRange.y) > 0.1
+      maxAbsYaw = max(maxAbsYaw, max(abs(yawRange.x), abs(yawRange.y)))
+    if pitchRange.x < -0.1 || pitchRange.y > 0.1
+      minPitch = min(minPitch, pitchRange.x)
+      maxPitch = max(maxPitch, pitchRange.y)
   if maxAbsYaw > 0.5
     spec.yawLimitDeg = clamp(maxAbsYaw, 4.0, 180.0)
     spec.isLimitedTraverse = spec.yawLimitDeg < 75.0

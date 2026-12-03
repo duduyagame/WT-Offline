@@ -243,6 +243,7 @@ def public wto_nav_update(var world : WtoWorldSnap&; now : float;
     bestDir = wishDir
 
   slot.nav.steerDir = bestDir
-  let turnDeg = acos(clamp(dot(bestDir, hullFwd), -1.0, 1.0)) * WTO_RAD_TO_DEG
+  let turnDeg = acos(clamp(dot(wishDir, hullFwd), -1.0, 1.0)) * WTO_RAD_TO_DEG
   let needPivot = turnDeg >= WTO_AI_NAV_PIVOT_ANGLE_DEG || (slot.nav.frontClearM < slot.spec.halfLen + 1.8 && turnDeg > 32.0)
-  wto_set_drive_cmd(slot.driveCmd, needPivot ? WTO_DRIVE_PIVOT : WTO_DRIVE_CRUISE, myPos + bestDir * 22.0, bestDir, slot.tactics.desiredSpeedMps, slot.nav.frontClearM, slot.nav.rearClearM)
+  let cmdDir = needPivot ? wishDir : bestDir
+  wto_set_drive_cmd(slot.driveCmd, needPivot ? WTO_DRIVE_PIVOT : WTO_DRIVE_CRUISE, myPos + cmdDir * 22.0, cmdDir, slot.tactics.desiredSpeedMps, slot.nav.frontClearM, slot.nav.rearClearM)

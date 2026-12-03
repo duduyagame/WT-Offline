@@ -34,6 +34,7 @@ export function readGroundAiTuning(reader: TuningReader): GroundAiTuning {
       tacticsTickSec: cadence.number('tacticsTickSec', { min: 0.05, max: 2 }),
       navTickSec: cadence.number('navTickSec', { min: 0.05, max: 2 }),
     },
+    commander: readCommanderSection(reader.object('commander')),
     macro: readMacroSection(reader.object('macro')),
     crowd: readCrowdSection(reader.object('crowd')),
     terrain: readTerrainSection(reader.object('terrain')),
@@ -65,6 +66,42 @@ function readLineupWeights(weights: TuningReader): TankLineupWeights {
     heavyTank: weights.number('heavyTank', range),
     mediumTank: weights.number('mediumTank', range),
     other: weights.number('other', range),
+  };
+}
+
+function readCommanderSection(cmd: TuningReader): GroundAiTuning['commander'] {
+  const pct = { min: 0, max: 100 };
+  const bttlAssaultPct = cmd.int('bttlAssaultPct', pct);
+  const bttlFlankPct = cmd.int('bttlFlankPct', pct);
+  const bttlOverwatchPct = cmd.int('bttlOverwatchPct', pct);
+  if (bttlAssaultPct + bttlFlankPct + bttlOverwatchPct > 100) {
+    throw new TuningError('tuning file ground-ai.jsonc: commander Bttl percentages must sum to <= 100');
+  }
+  const conqAssaultPct = cmd.int('conqAssaultPct', pct);
+  const conqFlankPct = cmd.int('conqFlankPct', pct);
+  if (conqAssaultPct + conqFlankPct > 100) {
+    throw new TuningError('tuning file ground-ai.jsonc: commander Conq assault + flank percentages must sum to <= 100');
+  }
+  const conqHoldDefendPct = cmd.int('conqHoldDefendPct', pct);
+  const conqHoldOverwatchPct = cmd.int('conqHoldOverwatchPct', pct);
+  if (conqHoldDefendPct + conqHoldOverwatchPct > 100) {
+    throw new TuningError('tuning file ground-ai.jsonc: commander Conq hold percentages must sum to <= 100');
+  }
+  return {
+    rebalanceSec: cmd.number('rebalanceSec', { min: 1.0, max: 30.0 }),
+    roleHoldSec: cmd.number('roleHoldSec', { min: 0.0, max: 120.0 }),
+    bttlAssaultPct,
+    bttlFlankPct,
+    bttlOverwatchPct,
+    conqAssaultPct,
+    conqFlankPct,
+    conqHoldDefendPct,
+    conqHoldOverwatchPct,
+    domAssaultPct: cmd.int('domAssaultPct', pct),
+    domMaxDefendersPerCap: cmd.int('domMaxDefendersPerCap', { min: 0, max: 4 }),
+    overwatchStandOffM: cmd.number('overwatchStandOffM', { min: 25.0, max: 350.0 }),
+    flankStandOffM: cmd.number('flankStandOffM', { min: 25.0, max: 300.0 }),
+    spaaFollowOffsetM: cmd.number('spaaFollowOffsetM', { min: 40.0, max: 500.0 }),
   };
 }
 

@@ -130,6 +130,7 @@ function customBotsBlock(plan: BattleLaunchPlan): BlkBlock {
   setParam(bots, 'wtoPlayerTeam', text(String(plan.playerTeam)));
   setParam(bots, 'wtoTeamACountries', text(plan.countriesAllies.join(';')));
   setParam(bots, 'wtoTeamBCountries', text(plan.countriesAxis.join(';')));
+  if (plan.mission.groundMode !== undefined) setParam(bots, 'wtoGroundMode', text(plan.mission.groundMode));
   if (plan.maxRespawns === UNLIMITED_RESPAWNS) setParam(bots, 'wtoUnlimitedRespawns', text('1'));
   setParam(bots, 'numBotRespawnsInMultiSlot', integer(plan.airBotRespawns));
   setParam(bots, 'numTankBotRespawnsInMultiSlot', integer(plan.tankBotRespawns));

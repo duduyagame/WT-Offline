@@ -26,6 +26,24 @@
     "navTickSec": 0.2
   },
 
+  // Team commander role quotas and timing (offline values).
+  "commander": {
+    "rebalanceSec": 5.0,
+    "roleHoldSec": 20.0,
+    "bttlAssaultPct": 45,
+    "bttlFlankPct": 15,
+    "bttlOverwatchPct": 20,
+    "conqAssaultPct": 50,
+    "conqFlankPct": 20,
+    "conqHoldDefendPct": 30,
+    "conqHoldOverwatchPct": 30,
+    "domAssaultPct": 70,
+    "domMaxDefendersPerCap": 1,
+    "overwatchStandOffM": 95.0,
+    "flankStandOffM": 75.0,
+    "spaaFollowOffsetM": 160.0
+  },
+
   "macro": {
     "openingSplitSec": 40.0,
     "capMaxInsiders": 2,

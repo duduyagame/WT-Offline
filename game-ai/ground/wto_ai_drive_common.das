@@ -202,7 +202,7 @@ def public wto_drive_step_phys(var unit : Unit?; unitMissionName : string;
     return
   if !wto_prepare_phys_owner(gm, actor, now, slot)
     return
-  if !slot.driveCmd.valid || (!slot.macro.valid && !WTO_AI_LAYER_TACTICS)
+  if !slot.driveCmd.valid || (!slot.order.valid && !WTO_AI_LAYER_TACTICS)
     wto_drive_handle_failure(gm, actor, slot, "invalid_drive_cmd", false)
     return
   if now > slot.nextNavAt + WTO_AI_NAV_TICK_SEC

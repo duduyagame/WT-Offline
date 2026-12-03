@@ -29,7 +29,7 @@ def private wto_ensure_wing_relay(world : WtoWorldSnap const&; myPos, dest : flo
     let h = uint(slot.eid)
     rt.wingSign = int(h % 5u) - 2
     rt.laneOffsetM = float(int((h / 5u) % 5u) - 2) * 4.5
-  let capIdx = slot.macro.capIndex
+  let capIdx = slot.order.capIndex
   if rt.wingCapIdx == capIdx
     return
   rt.wingCapIdx = capIdx

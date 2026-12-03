@@ -4,6 +4,7 @@ options no_global_heap = true
 module wto_ai_types_common shared
 
 require ecs
+require %appGame.wtoai.wto_ai_order_common
 
 let public WTO_MAX_BOTS = 64
 let public WTO_MAX_UNITS = 96
@@ -86,6 +87,7 @@ struct public WtoCapSnap
   radius : float = 25.0
   ownerArmy : int = 0
   progress : float = 0.0
+  contested : bool = false
 
 [safe_when_uninitialized]
 struct public WtoDeathEvent
@@ -115,14 +117,16 @@ struct public WtoWorldSnap
   units : WtoUnitSnap[96]
   wreckCount : int = 0
   wrecks : WtoWreckSnap[64]
-  recordedDeadCount : int = 0
+  deadIdCursor : int = 0
   recordedDeadEids : EntityId[64]
+  battleMode : int = 0
+  zoneVersion : int = 0
   capCount : int = 0
   caps : WtoCapSnap[8]
   nextCapRefreshAt : float = -100.0
   battleCenter : float3 = float3(0.0, 0.0, 0.0)
   battleRadius : float = 0.0
-  spawnsResolved : bool = false
+  teamSpawnFromPoints : bool[3]
   teamSpawnValid : bool[3]
   teamSpawnCenter : float3[3]
   deathCursor : int = 0
@@ -147,17 +151,6 @@ struct public WtoCrowdSummary
   maxClusterSize : int = 1
   minPairDistM : float = 999.0
   disperseEvents : int = 0
-
-[safe_when_uninitialized]
-struct public WtoMacroOrder
-  goalPos : float3 = float3(0.0, 0.0, 0.0)
-  capIndex : int = -1
-  cautious : bool = false
-  overwatchOutside : bool = false
-  spaaAnchorValid : bool = false
-  spaaAnchorPos : float3 = float3(0.0, 0.0, 0.0)
-  spaaRelocateAt : float = -100.0
-  valid : bool = false
 
 [safe_when_uninitialized]
 struct public WtoPerceiveState
@@ -288,7 +281,7 @@ struct public WtoBotSlot
   nextNavAt : float = -100.0
   spec : WtoVehicleSpec = WtoVehicleSpec()
   crowd : WtoCrowdInfo = WtoCrowdInfo()
-  macro : WtoMacroOrder = WtoMacroOrder()
+  order : WtoTaskOrder = WtoTaskOrder()
   perceive : WtoPerceiveState = WtoPerceiveState()
   tactics : WtoTacticsState = WtoTacticsState()
   route : WtoRouteState = WtoRouteState()

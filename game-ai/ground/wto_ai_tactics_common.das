@@ -136,7 +136,7 @@ def private wto_handle_combat_or_march(world : WtoWorldSnap const&; now : float;
                                        myPos, threatDir : float3; var slot : WtoBotSlot&)
   assume tac = slot.tactics
   assume p = slot.perceive
-  let baseGoal = slot.macro.valid ? slot.macro.goalPos : world.battleCenter
+  let baseGoal = slot.order.valid ? slot.order.goalPos : world.battleCenter
   if p.hasClearLos && !!p.targetEid && !p.targetIsAir
     let dist = sqrt(wto_xz_dist_sq(myPos, p.knownPos))
     // Shoot-and-scoot: back into cover during reload when medium-close and reverse gear is capable.
@@ -151,8 +151,9 @@ def private wto_handle_combat_or_march(world : WtoWorldSnap const&; now : float;
         tac.moveGoal = tac.peekHomePos
         tac.desiredSpeedMps = slot.spec.vMaxRev
         return
-    // Gun ready (or nearly ready): halt unstabilized chassis or long-range sniper shots cleanly!
-    if !slot.fire.reloading && dist <= WTO_AI_FC_MAX_RANGE_M
+    // Gun ready: respect task order's maxStopRangeM so assault/flank bots keep advancing!
+    let stopLimit = slot.order.valid ? slot.order.maxStopRangeM : WTO_AI_FC_MAX_RANGE_M
+    if !slot.fire.reloading && dist <= min(WTO_AI_FC_MAX_RANGE_M, stopLimit)
       if !slot.spec.hasVertStab || dist > 420.0 || slot.spec.isLimitedTraverse
         tac.posture = WTO_POSTURE_ENGAGE_HALT
         tac.moveGoal = myPos
@@ -179,7 +180,7 @@ def private wto_handle_combat_or_march(world : WtoWorldSnap const&; now : float;
     tac.posture = WTO_POSTURE_ENGAGE_HALT
     tac.desiredSpeedMps = 0.0
   else
-    let capScale = slot.macro.cautious ? 0.72 : 0.96
+    let capScale = slot.order.cautious ? 0.72 : 0.96
     tac.desiredSpeedMps = distGoal < 24.0 ? min(slot.spec.vMaxFwd * 0.55, 6.0) : (slot.spec.vMaxFwd * capScale)
 
 [never_inline]
@@ -188,11 +189,11 @@ def public wto_tactics_update(var world : WtoWorldSnap&; now, dt : float;
                               var slot : WtoBotSlot&; var crowdSummary : WtoCrowdSummary&)
   if !WTO_AI_LAYER_TACTICS
     slot.tactics.posture = WTO_POSTURE_MARCH
-    slot.tactics.moveGoal = slot.macro.valid ? slot.macro.goalPos : myPos
+    slot.tactics.moveGoal = slot.order.valid ? slot.order.goalPos : myPos
     slot.tactics.desiredSpeedMps = slot.spec.vMaxFwd * 0.9
     return
   wto_perceive_update(world, now, dt, myPos, hullFwd, slot)
-  let fallbackGoal = slot.macro.valid ? slot.macro.goalPos : world.battleCenter
+  let fallbackGoal = slot.order.valid ? slot.order.goalPos : world.battleCenter
   let threatRef = !!slot.perceive.targetEid ? slot.perceive.knownPos : fallbackGoal
   let threatDir = wto_xz_normalize(threatRef - myPos, wto_xz_normalize(hullFwd, float3(1.0, 0.0, 0.0)))
   if wto_handle_crippled_or_spaa(world, now, myPos, hullFwd, threatDir, isBurn, slot)

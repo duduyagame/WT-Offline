@@ -21,6 +21,22 @@ export interface GroundAiConfig {
     readonly tacticsTickSec: number;
     readonly navTickSec: number;
   };
+  readonly commander: {
+    readonly rebalanceSec: number;
+    readonly roleHoldSec: number;
+    readonly bttlAssaultPct: number;
+    readonly bttlFlankPct: number;
+    readonly bttlOverwatchPct: number;
+    readonly conqAssaultPct: number;
+    readonly conqFlankPct: number;
+    readonly conqHoldDefendPct: number;
+    readonly conqHoldOverwatchPct: number;
+    readonly domAssaultPct: number;
+    readonly domMaxDefendersPerCap: number;
+    readonly overwatchStandOffM: number;
+    readonly flankStandOffM: number;
+    readonly spaaFollowOffsetM: number;
+  };
   readonly macro: {
     readonly openingSplitSec: number;
     readonly capMaxInsiders: number;
@@ -138,6 +154,20 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_MACRO_TICK_SEC', 'float', c.cadence.macroTickSec],
     ['WTO_AI_TACTICS_TICK_SEC', 'float', c.cadence.tacticsTickSec],
     ['WTO_AI_NAV_TICK_SEC', 'float', c.cadence.navTickSec],
+    ['WTO_AI_CMD_REBALANCE_SEC', 'float', c.commander.rebalanceSec],
+    ['WTO_AI_CMD_ROLE_HOLD_SEC', 'float', c.commander.roleHoldSec],
+    ['WTO_AI_CMD_BTTL_ASSAULT_PCT', 'int', c.commander.bttlAssaultPct],
+    ['WTO_AI_CMD_BTTL_FLANK_PCT', 'int', c.commander.bttlFlankPct],
+    ['WTO_AI_CMD_BTTL_OVERWATCH_PCT', 'int', c.commander.bttlOverwatchPct],
+    ['WTO_AI_CMD_CONQ_ASSAULT_PCT', 'int', c.commander.conqAssaultPct],
+    ['WTO_AI_CMD_CONQ_FLANK_PCT', 'int', c.commander.conqFlankPct],
+    ['WTO_AI_CMD_CONQ_HOLD_DEFEND_PCT', 'int', c.commander.conqHoldDefendPct],
+    ['WTO_AI_CMD_CONQ_HOLD_OVERWATCH_PCT', 'int', c.commander.conqHoldOverwatchPct],
+    ['WTO_AI_CMD_DOM_ASSAULT_PCT', 'int', c.commander.domAssaultPct],
+    ['WTO_AI_CMD_DOM_MAX_DEFENDERS', 'int', c.commander.domMaxDefendersPerCap],
+    ['WTO_AI_CMD_OVERWATCH_STANDOFF_M', 'float', c.commander.overwatchStandOffM],
+    ['WTO_AI_CMD_FLANK_STANDOFF_M', 'float', c.commander.flankStandOffM],
+    ['WTO_AI_CMD_SPAA_FOLLOW_OFFSET_M', 'float', c.commander.spaaFollowOffsetM],
     ['WTO_AI_MACRO_OPENING_SPLIT_SEC', 'float', c.macro.openingSplitSec],
     ['WTO_AI_MACRO_CAP_MAX_INSIDERS', 'int', c.macro.capMaxInsiders],
     ['WTO_AI_MACRO_RECAP_MIN_BOTS', 'int', c.macro.recaptureMinBots],
