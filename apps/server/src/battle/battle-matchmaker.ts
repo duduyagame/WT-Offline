@@ -19,11 +19,13 @@ import {
   isModeEligibleForLineup,
   lineupMrank,
   selectCustomBots,
+  type TankLineupWeights,
   type CustomBotsPool,
 } from './battle-ranks.ts';
 import type { BattleSessionStore } from './battle-session-store.ts';
 import { battleSpawnScore, type BattleSpawnScore } from './battle-spawn-score.ts';
 import type { BotAircraftLoadout } from './bot-aircraft-loadouts.ts';
+import type { BotTankLoadout } from './bot-tank-loadouts.ts';
 import type { BattleTuning } from './battle-tuning.ts';
 
 export interface BattleCrewSlot {
@@ -104,6 +106,8 @@ export class BattleMatchmaker {
   readonly #tuning: BattleTuning;
   readonly #spawnRules: BattleSpawnRulesData;
   readonly #aircraftLoadouts: ReadonlyMap<string, BotAircraftLoadout>;
+  readonly #tankWeights: TankLineupWeights | undefined;
+  readonly #tankLoadouts: ReadonlyMap<string, BotTankLoadout> | undefined;
   readonly #filterMissions: MissionPoolFilter | undefined;
 
   constructor(
@@ -113,6 +117,8 @@ export class BattleMatchmaker {
     tuning: BattleTuning,
     spawnRules: BattleSpawnRulesData,
     aircraftLoadouts: ReadonlyMap<string, BotAircraftLoadout>,
+    tankWeights: TankLineupWeights | undefined,
+    tankLoadouts?: ReadonlyMap<string, BotTankLoadout>,
     filterMissions?: MissionPoolFilter,
   ) {
     this.#gameModes = gameModes;
@@ -122,6 +128,8 @@ export class BattleMatchmaker {
     this.#tuning = tuning;
     this.#spawnRules = spawnRules;
     this.#aircraftLoadouts = aircraftLoadouts;
+    this.#tankWeights = tankWeights;
+    this.#tankLoadouts = tankLoadouts;
     this.#filterMissions = filterMissions;
   }
 
@@ -181,7 +189,7 @@ export class BattleMatchmaker {
       minMrank,
       maxMrank,
       limitPerType: this.#tuning.botPoolLimitPerType,
-    }, declaration.allowBotAircraftLoadouts === false ? undefined : this.#aircraftLoadouts);
+    }, declaration.allowBotAircraftLoadouts === false ? undefined : this.#aircraftLoadouts, this.#tankWeights, this.#tankLoadouts);
     return {
       ok: true,
       launch: this.#buildLaunchPlan(input, chosenMode, mission, coalitions, playerMrank, minMrank, maxMrank, customBots),

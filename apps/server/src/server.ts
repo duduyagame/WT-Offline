@@ -10,6 +10,7 @@ import { BattleEconomy } from './battle/battle-economy.ts';
 import { BattleMatchmaker } from './battle/battle-matchmaker.ts';
 import { BattleSessionStore } from './battle/battle-session-store.ts';
 import { selectBotAircraftLoadouts } from './battle/bot-aircraft-loadouts.ts';
+import { selectBotTankLoadouts } from './battle/bot-tank-loadouts.ts';
 import { actionTable } from './char/actions/action-table.ts';
 import { CharService } from './char/char-service.ts';
 import { ClanStore } from './clans/clan-store.ts';
@@ -31,6 +32,7 @@ import { DatasetCache } from './game-data/datasets/dataset-cache.ts';
 import { decorCatalogue } from './game-data/datasets/decor-catalogue.ts';
 import { externalItemSources } from './game-data/datasets/external-item-sources.ts';
 import { flightModelPresets } from './game-data/datasets/flight-model-presets.ts';
+import { tankBotAmmo } from './game-data/datasets/tank-bot-ammo.ts';
 import { itemCatalogue } from './game-data/datasets/item-catalogue.ts';
 import { multiplayerMissions, type MultiplayerMissions } from './game-data/datasets/multiplayer-missions.ts';
 import { shopCountries } from './game-data/datasets/shop-countries.ts';
@@ -173,6 +175,9 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
   }, report);
   const webUi = new WebUiService(datasets.load(webIcons), labels, options.dataFolder, artwork);
   const botAircraftLoadouts = selectBotAircraftLoadouts(vehicles, datasets.load(flightModelPresets), equipment);
+  const botTankLoadouts = tuning.groundAi.mode === 'stock'
+    ? undefined
+    : selectBotTankLoadouts(vehicles, datasets.load(tankBotAmmo), tuning.groundAi.loadout);
   gameFiles.releasePacks();
 
   let matching: MatchingService | undefined;
@@ -188,6 +193,8 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     tuning.battle,
     spawnRules,
     botAircraftLoadouts,
+    tuning.groundAi.mode === 'stock' ? undefined : tuning.groundAi.lineupWeights,
+    botTankLoadouts,
     (ctx) => modRuntime.runBattleFilterMissions(ctx),
   );
   const economy = new BattleEconomy(

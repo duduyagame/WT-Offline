@@ -106,3 +106,5 @@ int install_local_mp_nuke_hooks(void);
 int install_local_mp_support_hooks(void);
 int install_local_mp_damage_notification_hooks(void);
 int install_local_mp_air_event_hooks(void);
+int install_local_mp_ground_ai_hooks(void);
+void local_mp_ground_ai_update(float dt);

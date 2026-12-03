@@ -166,6 +166,7 @@ static void __fastcall hook_gui_state_update(uint8_t *gui_state_obj, float dt)
     uint8_t *mplayer;
 
     orig_gui_state_update(gui_state_obj, dt);
+    local_mp_ground_ai_update(dt);
 
     if (!local_mp_is_host()) {
         g_accept_pending = 0;

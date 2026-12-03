@@ -41,6 +41,7 @@ typedef struct LmpValueSpec {
 #define SUPPORT "local_mp_support"
 #define DAMAGE_NOTICES "local_mp_damage_notifications"
 #define AIR_EVENTS "local_mp_air_events"
+#define GROUND_AI "local_mp_ground_ai"
 
 static const LmpValueSpec SPECS[] = {
     A(CORE, "do_respawn_player", do_respawn_player), O(CORE, "do_respawn_player.app_score_rules", app_score_rules),
@@ -187,6 +188,12 @@ static const LmpValueSpec SPECS[] = {
     A(AIR_EVENTS, "air_event_orientation.call", air_event_orientation),
     A(AIR_EVENTS, "send_unit_respawn", send_unit_respawn),
     A(AIR_EVENTS, "send_unit_respawn_broadcast.mpi_sendto", mpi_sendto),
+
+    A(GROUND_AI, "ground_ai_mission_binding.action", ground_ai_mission_action),
+    A(GROUND_AI, "ground_ai_as_ground_model", ground_ai_as_ground_model),
+    A(GROUND_AI, "ground_ai_drive_to_pos_update", ground_ai_drive_to_pos_update),
+    O(GROUND_AI, "ground_ai_move_properties.move_system", ground_ai_move_system),
+    O(GROUND_AI, "ground_ai_move_annotation.inactive", ground_ai_move_inactive),
 };
 
 static void store(const LmpValueSpec *spec, int64_t value, uint8_t *base)
