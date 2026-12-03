@@ -140,6 +140,18 @@
     "peekCooldownSec": 6.0
   },
 
+  // Target velocity estimation from own visual samples, last-seen watch, and bounded shot bias.
+  "estimation": {
+    "watchMinSec": 2.0,
+    "watchMaxSec": 5.0,
+    "velSampleMinSpanSec": 0.25,
+    "velStableSpanSec": 1.2,
+    "velJumpResetMps": 4.5,
+    "baseAimSigmaM": 0.28,
+    "leadErrorFrac": 0.26,
+    "maxBiasM": 2.2
+  },
+
   "fireControl": {
     "maxEngageRangeM": 1250.0,
     "closeRangeM": 100.0,

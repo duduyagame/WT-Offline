@@ -19,6 +19,7 @@ require %appGame.wtoai.wto_ai_config_common
 require %appGame.wtoai.wto_ai_math_common
 require %appGame.wtoai.wto_ai_combat_types_common
 require %appGame.wtoai.wto_ai_types_common
+require %appGame.wtoai.wto_ai_estimate_common
 require %appGame.wtoai.wto_ai_fire_gate_common
 
 [never_inline]
@@ -122,16 +123,12 @@ def private wto_inspect_primary_weapon(unit : Unit const?; now : float;
   fc.prevLoadedAmmo = totalLoaded
 
 [never_inline]
-def private wto_solve_ballistic_aim(muzzlePos, myVel : float3; slot : WtoBotSlot const&;
+def private wto_solve_ballistic_aim(muzzlePos, myVel : float3; var slot : WtoBotSlot&;
                                     aimBase : float3; var outAimPt, outWishDir : float3&) : float
-  let rawDist = length(aimBase - muzzlePos)
+  var leadPt = aimBase
+  let rawDist = wto_est_compute_biased_lead(muzzlePos, myVel, aimBase, slot, leadPt)
   let dragLoss = clamp(slot.fire.activeDragCx * 0.00011 * rawDist, 0.0, 0.28)
   let vEff = max(120.0, slot.fire.activeSpeedMps * (1.0 - dragLoss))
-  var leadPt = aimBase
-  for _iter in range(2)
-    let tof = clamp(length(leadPt - muzzlePos) / vEff, 0.0, 3.2)
-    let selfComp = myVel * (tof * 0.85)
-    leadPt = aimBase + slot.perceive.smoothedVel * tof - selfComp
   outAimPt = leadPt
   var arcDir = float3(0.0, 0.0, 0.0)
   if calculate_arc_low_start_dir(muzzlePos, leadPt, vEff, arcDir) && length_sq(arcDir) > 0.25
@@ -236,7 +233,10 @@ def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
   let engageValid = (slot.perceive.hasClearLos && !!slot.perceive.targetEid && !slot.perceive.targetIsAir &&
     !(slot.spec.role == WTO_ROLE_SPAA && slot.tactics.state == WTO_STATE_DISABLED))
   if engageValid
-    distToTgt = wto_solve_ballistic_aim(muzzlePos, unit.vel, slot, slot.perceive.visibleAimPt, aimPt, wishWorldDir)
+    let baseAim = slot.perceive.visibleAimPt
+    distToTgt = wto_solve_ballistic_aim(muzzlePos, unit.vel, slot, baseAim, aimPt, wishWorldDir)
+  elif now < slot.perceive.watchUntil
+    wishWorldDir = normalize(slot.perceive.watchPos - muzzlePos)
   elif !!slot.perceive.targetEid && (now - slot.perceive.lastSeenAt) <= WTO_AI_TACTICS_MEMORY_TTL_SEC
     wishWorldDir = normalize((slot.perceive.knownPos + float3(0.0, 1.4, 0.0)) - muzzlePos)
   elif now < slot.perceive.alertUntil

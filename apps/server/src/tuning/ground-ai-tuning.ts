@@ -42,6 +42,7 @@ export function readGroundAiTuning(reader: TuningReader): GroundAiTuning {
     perception: readPerceptionSection(reader.object('perception')),
     stateMachine: readStateMachineSection(reader.object('stateMachine')),
     tactics: readTacticsSection(reader.object('tactics')),
+    estimation: readEstimationSection(reader.object('estimation')),
     fireControl: readFireControlSection(reader.object('fireControl')),
     diagnostics: {
       telemetry: diag.bool('telemetry'),
@@ -227,6 +228,29 @@ function readTacticsSection(tactics: TuningReader): GroundAiTuning['tactics'] {
     memoryTtlSec: tactics.number('memoryTtlSec', { min: 1, max: 45 }),
     targetStickinessSec: tactics.number('targetStickinessSec', { min: 0.5, max: 20 }),
     peekCooldownSec: tactics.number('peekCooldownSec', { min: 1, max: 30 }),
+  };
+}
+
+function readEstimationSection(est: TuningReader): GroundAiTuning['estimation'] {
+  const watchMinSec = est.number('watchMinSec', { min: 0.5, max: 10.0 });
+  const watchMaxSec = est.number('watchMaxSec', { min: 1.0, max: 15.0 });
+  if (watchMaxSec < watchMinSec) {
+    throw new TuningError('tuning file ground-ai.jsonc: estimation.watchMaxSec must be >= watchMinSec');
+  }
+  const velSampleMinSpanSec = est.number('velSampleMinSpanSec', { min: 0.05, max: 2.0 });
+  const velStableSpanSec = est.number('velStableSpanSec', { min: 0.2, max: 6.0 });
+  if (velStableSpanSec <= velSampleMinSpanSec) {
+    throw new TuningError('tuning file ground-ai.jsonc: estimation.velStableSpanSec must be > velSampleMinSpanSec');
+  }
+  return {
+    watchMinSec,
+    watchMaxSec,
+    velSampleMinSpanSec,
+    velStableSpanSec,
+    velJumpResetMps: est.number('velJumpResetMps', { min: 1.0, max: 20.0 }),
+    baseAimSigmaM: est.number('baseAimSigmaM', { min: 0.0, max: 2.0 }),
+    leadErrorFrac: est.number('leadErrorFrac', { min: 0.0, max: 1.0 }),
+    maxBiasM: est.number('maxBiasM', { min: 0.0, max: 6.0 }),
   };
 }
 

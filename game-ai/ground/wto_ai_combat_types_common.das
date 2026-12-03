@@ -6,6 +6,7 @@ module wto_ai_combat_types_common shared
 require ecs
 
 let public WTO_MAX_EXPOSURE_TRACKS = 8
+let public WTO_MAX_VEL_SAMPLES = 6
 let public WTO_MAX_SHELL_PROFILES = 12
 
 let public WTO_BLOCK_NONE = 0
@@ -46,7 +47,20 @@ struct public WtoPerceiveState
   goodLosSec : float = 0.0
   visibleAimPt : float3 = float3(0.0, 0.0, 0.0)
   knownPos : float3 = float3(0.0, 0.0, 0.0)
-  smoothedVel : float3 = float3(0.0, 0.0, 0.0)
+  estVel : float3 = float3(0.0, 0.0, 0.0)
+  velQuality : float = 0.0
+  sampleTargetEid : EntityId = INVALID_ENTITY_ID
+  sampleCount : int = 0
+  sampleHead : int = 0
+  samplePos : float3[6]
+  sampleAt : float[6]
+  wasEngaging : bool = false
+  watchPos : float3 = float3(0.0, 0.0, 0.0)
+  watchUntil : float = -100.0
+  oppKey : uint = 0u
+  oppBiasU : float = 0.0
+  oppBiasV : float = 0.0
+  oppSeeded : bool = false
   lastSeenAt : float = -100.0
   lockedEid : EntityId = INVALID_ENTITY_ID
   lockedUntil : float = -100.0

@@ -121,6 +121,16 @@ export interface GroundAiConfig {
     readonly targetStickinessSec: number;
     readonly peekCooldownSec: number;
   };
+  readonly estimation: {
+    readonly watchMinSec: number;
+    readonly watchMaxSec: number;
+    readonly velSampleMinSpanSec: number;
+    readonly velStableSpanSec: number;
+    readonly velJumpResetMps: number;
+    readonly baseAimSigmaM: number;
+    readonly leadErrorFrac: number;
+    readonly maxBiasM: number;
+  };
   readonly fireControl: {
     readonly maxEngageRangeM: number;
     readonly closeRangeM: number;
@@ -278,6 +288,14 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_TACTICS_MEMORY_TTL_SEC', 'float', c.tactics.memoryTtlSec],
     ['WTO_AI_TACTICS_STICKY_SEC', 'float', c.tactics.targetStickinessSec],
     ['WTO_AI_TACTICS_PEEK_COOLDOWN_SEC', 'float', c.tactics.peekCooldownSec],
+    ['WTO_AI_EST_WATCH_MIN_SEC', 'float', c.estimation.watchMinSec],
+    ['WTO_AI_EST_WATCH_MAX_SEC', 'float', c.estimation.watchMaxSec],
+    ['WTO_AI_EST_MIN_SPAN_SEC', 'float', c.estimation.velSampleMinSpanSec],
+    ['WTO_AI_EST_STABLE_SPAN_SEC', 'float', c.estimation.velStableSpanSec],
+    ['WTO_AI_EST_JUMP_RESET_MPS', 'float', c.estimation.velJumpResetMps],
+    ['WTO_AI_EST_BASE_SIGMA_M', 'float', c.estimation.baseAimSigmaM],
+    ['WTO_AI_EST_LEAD_ERR_FRAC', 'float', c.estimation.leadErrorFrac],
+    ['WTO_AI_EST_MAX_BIAS_M', 'float', c.estimation.maxBiasM],
     ['WTO_AI_FC_MAX_RANGE_M', 'float', c.fireControl.maxEngageRangeM],
     ['WTO_AI_FC_CLOSE_RANGE_M', 'float', c.fireControl.closeRangeM],
     ['WTO_AI_FC_MID_RANGE_M', 'float', c.fireControl.midRangeM],

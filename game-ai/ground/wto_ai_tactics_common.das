@@ -178,6 +178,11 @@ def public wto_tactics_update(world : WtoWorldSnap const&; now, dt : float;
   if slot.fire.reloading && !!p.targetEid && (now - p.lastSeenAt) <= WTO_AI_TACTICS_MEMORY_TTL_SEC
     if wto_sm_start_reload_action(world, now, myPos, hullFwd, threatPos, baseGoal, distXZ, distGoal, slot)
       return
+  // Stationary overwatch/defend bots hold their firing post briefly to watch the enemy's last exit point;
+  // marching/pushing bots keep advancing while the turret watches.
+  if !hasGroundTgt && now < p.watchUntil && slot.order.urgency != WTO_URGENCY_HIGH && distGoal <= 35.0
+    wto_sm_set_state(now, WTO_STATE_MARCH, myPos, 0.0, "watch_last_exit", distXZ, slot)
+    return
   let marchSpd = wto_sm_march_speed(slot, distGoal)
   let marchGoal = distGoal <= 8.0 ? myPos : baseGoal
   wto_sm_set_state(now, WTO_STATE_MARCH, marchGoal, marchSpd, "march_task", distXZ, slot)

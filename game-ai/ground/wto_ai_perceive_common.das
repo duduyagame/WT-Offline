@@ -12,6 +12,7 @@ require %appGame.wtoai.wto_ai_combat_types_common
 require %appGame.wtoai.wto_ai_types_common
 require %appGame.wtoai.wto_ai_terrain_common
 require %appGame.wtoai.wto_ai_sight_common
+require %appGame.wtoai.wto_ai_estimate_common
 require %appGame.wtoai.wto_ai_world_common
 
 [never_inline]
@@ -173,7 +174,6 @@ def public wto_perceive_update(var world : WtoWorldSnap&; now, dt : float;
   wto_scan_visual_exposure(world, now, dt, myEye, lookDir, slot, bestIdx, visCount, goodLosSec, aimPt)
   if bestIdx >= 0
     assume tgt = world.units[bestIdx]
-    let sameTarget = p.targetEid == tgt.eid
     p.targetEid = tgt.eid
     p.targetIsAir = tgt.isAir
     p.hasClearLos = true
@@ -181,9 +181,10 @@ def public wto_perceive_update(var world : WtoWorldSnap&; now, dt : float;
     p.goodLosSec = goodLosSec
     p.visibleAimPt = aimPt
     p.knownPos = tgt.pos
-    let alpha = sameTarget ? clamp(dt * 6.0, 0.18, 0.65) : 1.0
-    p.smoothedVel = sameTarget ? lerp(p.smoothedVel, tgt.vel, alpha) : tgt.vel
     p.lastSeenAt = now
+    p.wasEngaging = !tgt.isAir
+    p.watchUntil = -100.0
+    wto_est_push_visual_sample(now, tgt.eid, tgt.pos, p)
     if p.lockedEid != tgt.eid || now >= p.lockedUntil - 0.5
       p.lockedEid = tgt.eid
       p.lockedUntil = now + WTO_AI_TACTICS_STICKY_SEC
@@ -192,15 +193,16 @@ def public wto_perceive_update(var world : WtoWorldSnap&; now, dt : float;
       wto_world_broadcast_radio(world, slot.army, tgt.eid, tgt.pos, now)
     return
 
-  // Lost visual confirmation: immediately revoke LOS, zero velocity lead, freeze knownPos.
+  // Lost visual confirmation: immediately revoke LOS, freeze exit point for 2-5 s watch, zero velocity.
   p.hasClearLos = false
   p.visiblePointCount = 0
   p.goodLosSec = 0.0
-  p.smoothedVel = float3(0.0, 0.0, 0.0)
+  wto_est_on_los_lost(now, slot.eid, p)
   let tgtIdx = wto_world_find_unit(world, p.targetEid)
   if !!p.targetEid && (tgtIdx < 0 || !world.units[tgtIdx].isAlive || (now - p.lastSeenAt) > WTO_AI_TACTICS_MEMORY_TTL_SEC)
     p.targetEid = INVALID_ENTITY_ID
     p.lockedEid = INVALID_ENTITY_ID
+    p.watchUntil = -100.0
   wto_update_audio_and_radio_alerts(world, now, myPos, slot)
 
 [never_inline]
