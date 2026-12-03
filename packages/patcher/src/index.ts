@@ -68,9 +68,11 @@ export {
 } from './ground-ai/game-pack.ts';
 export {
   compileGroundAiConfigDas,
+  GROUND_AI_DRIVE_MODES,
   GROUND_AI_MODES,
   isGroundAiActive,
   type GroundAiConfig,
+  type GroundAiDriveMode,
   type GroundAiLoadoutConfig,
   type GroundAiMode,
 } from './ground-ai/ground-ai-config.ts';

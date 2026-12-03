@@ -12,6 +12,8 @@
  */
 export const GROUND_AI_MODES = ['stock', 'fire', 'drive', 'full'] as const;
 export type GroundAiMode = (typeof GROUND_AI_MODES)[number];
+export const GROUND_AI_DRIVE_MODES = ['vehicle_phys', 'movesys'] as const;
+export type GroundAiDriveMode = (typeof GROUND_AI_DRIVE_MODES)[number];
 
 export interface GroundAiLoadoutConfig {
   readonly lowReadyRackThreshold: number;
@@ -83,9 +85,9 @@ export interface GroundAiConfig {
     readonly ridgeMaxShots: number;
   };
   readonly navigation: {
-    readonly driveMode: string;
+    readonly driveMode: GroundAiDriveMode;
     readonly maxPhysBots: number;
-    readonly steerSign: number;
+    readonly steerSign: 1 | -1;
     readonly deadEchoSec: number;
     readonly controlTimeoutSec: number;
     readonly cornerBrakeAccel: number;

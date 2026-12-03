@@ -2,7 +2,13 @@
  * Typed, range-validated reader for `tuning/ground-ai.jsonc`.
  */
 import type { DiscoveredMod } from '@wto/mods';
-import { GROUND_AI_MODES, type GroundAiConfig, type GroundAiMode } from '@wto/patcher';
+import {
+  GROUND_AI_DRIVE_MODES,
+  GROUND_AI_MODES,
+  type GroundAiConfig,
+  type GroundAiDriveMode,
+  type GroundAiMode,
+} from '@wto/patcher';
 import type { TankLineupWeights } from '../battle/battle-ranks.ts';
 import { tuningFiles } from './tuning-loader.ts';
 import { TuningError, type TuningReader } from './tuning-reader.ts';
@@ -11,8 +17,6 @@ export interface GroundAiTuning extends GroundAiConfig {
   /** Tank pool weights by class, used only when a custom ground AI mode is active. */
   readonly lineupWeights: TankLineupWeights;
 }
-
-const DRIVE_MODES = new Set(['vehicle_phys', 'movesys']);
 
 export function loadGroundAiTuning(
   dataFolder: string | null,
@@ -170,9 +174,10 @@ function readTerrainSection(terrain: TuningReader): GroundAiTuning['terrain'] {
 }
 
 function readNavigationSection(nav: TuningReader): GroundAiTuning['navigation'] {
-  const driveMode = nav.string('driveMode');
-  if (!DRIVE_MODES.has(driveMode)) {
-    throw new TuningError(`tuning file ground-ai.jsonc: navigation.driveMode must be "vehicle_phys" or "movesys" (found "${driveMode}")`);
+  const driveModeRaw = nav.string('driveMode');
+  const driveMode = GROUND_AI_DRIVE_MODES.find((candidate): candidate is GroundAiDriveMode => candidate === driveModeRaw);
+  if (driveMode === undefined) {
+    throw new TuningError(`tuning file ground-ai.jsonc: navigation.driveMode must be "vehicle_phys" or "movesys" (found "${driveModeRaw}")`);
   }
   const steerSign = nav.number('steerSign', { min: -1, max: 1 });
   if (steerSign !== 1 && steerSign !== -1) {
