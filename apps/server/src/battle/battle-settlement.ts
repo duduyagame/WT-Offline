@@ -2,7 +2,7 @@
  * Post-battle settlement (`cln_wto_finish_battle`): prices the reported battle with the player's
  * active boosters (battle-rewards.ts, battle-boosters.ts), pays Silver Lions and free Research
  * Points, invests the vehicles' Research Points, credits crew skill points, refills equipment when
- * the player has it enabled, uses up boosters, moves the wager (battle-wager.ts, battle-items.ts),
+ * the player has it enabled, uses up boosters and backup vehicles, moves the wager (battle-wager.ts, battle-items.ts),
  * damages and repairs the battle's vehicles and pays the premium expense compensation
  * (battle-repair.ts), and appends the `EULT_SESSION_RESULT` log that carries the debriefing table
  * back to the client.
@@ -20,6 +20,7 @@ import { remainingPremiumDays } from '../profile/profile-entitlements.ts';
 import { ownedVehicles } from '../profile/profile-hangar.ts';
 import { ownsModification } from '../profile/profile-modifications.ts';
 import { addFreeResearchPoints } from '../profile/profile-research-points.ts';
+import { setSpareCount, spareCount } from '../profile/profile-vehicle-state.ts';
 import { serverTimeNow, serverTimeToUnixSeconds } from '../profile/server-time.ts';
 import type { ResearchEfficiency } from '../research/research-efficiency.ts';
 import type { ResearchRules } from '../research/research-rules.ts';
@@ -107,6 +108,7 @@ export function settleBattle(profile: BlkBlock, report: BattleReport, session: B
   });
   if (wager && wagerOutcome) recordWagerBattle(profile, wager, wagerOutcome, log);
 
+  const usedSpares = consumeReportedSpares(profile, report);
   const damages = damageBattleVehicles(profile, report, REPAIR_MODE[session.difficulty], deps.repair, now);
   const autoRepair = isAutoRepairEnabled(profile);
   const repairs = autoRepair ? autoRepairVehicles(profile, damages, deps.repair) : [];
@@ -126,7 +128,7 @@ export function settleBattle(profile: BlkBlock, report: BattleReport, session: B
     rewards,
     unlocksWp: unlocks.wp,
     weaponRefillSl,
-    usedSpares: report.usedSpares,
+    usedSpares,
     rpItems: mergeEarnedRpItems(research.rpItems),
     researchUnits: research.units,
     affectedBoosters: boosters.applied.map((booster) => booster.id),
@@ -137,6 +139,26 @@ export function settleBattle(profile: BlkBlock, report: BattleReport, session: B
     compensation,
     debriefing,
   });
+}
+
+function consumeReportedSpares(profile: BlkBlock, report: BattleReport): Readonly<Record<string, number>> {
+  const reported = Object.entries(report.usedSpares);
+  if (reported.length === 0) return {};
+
+  const sorties = new Map<string, number>();
+  for (const { unit } of report.lives) sorties.set(unit, (sorties.get(unit) ?? 0) + 1);
+
+  const consumed: [string, number][] = [];
+  for (const [unit, requested] of reported) {
+    // The client counts requests before spawn acceptance. The first sortie needs no backup.
+    const respawns = (sorties.get(unit) ?? 0) - 1;
+    const owned = spareCount(profile, unit);
+    const count = Math.min(requested, respawns, owned);
+    if (count <= 0) continue;
+    setSpareCount(profile, unit, owned - count);
+    consumed.push([unit, count]);
+  }
+  return Object.fromEntries(consumed);
 }
 
 function countById(streaks: readonly { readonly id: string }[]): Map<string, number> {
