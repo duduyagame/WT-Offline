@@ -190,6 +190,7 @@ static const LmpValueSpec SPECS[] = {
 
     A(GROUND_AI, "ground_ai_mission_binding.action", ground_ai_mission_action),
     A(GROUND_AI, "ground_ai_as_ground_model", ground_ai_as_ground_model),
+    A(GROUND_AI, "ground_ai_set_beh_tree", ground_ai_set_beh_tree),
     O(GROUND_AI, "ground_ai_move_properties.move_system", ground_ai_move_system),
     O(GROUND_AI, "ground_ai_move_annotation.inactive", ground_ai_move_inactive),
 };

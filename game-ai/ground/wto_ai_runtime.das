@@ -51,6 +51,10 @@ var private g_next_diag_at : float = 0.0
 def private wto_any_layer_active() : bool
   return WTO_AI_ENABLED && (WTO_AI_LAYER_MACRO || WTO_AI_LAYER_TACTICS || WTO_AI_LAYER_NAVIGATION || WTO_AI_LAYER_FIRE_CONTROL)
 
+[init]
+def wto_ai_script_init()
+  wto_drive_announce_script_ready()
+
 [never_inline]
 def private wto_reset_runtime()
   wto_world_reset(g_world)
@@ -93,9 +97,9 @@ def private wto_acquire_slot(eid : EntityId; army : int; now : float) : int
     g_bots[freeIdx].eid = eid
     g_bots[freeIdx].army = army
     g_bots[freeIdx].lastSeenAt = now
-    g_bots[freeIdx].nextTacticsAt = now + float(freeIdx % 8) * (WTO_AI_TACTICS_TICK_SEC / 8.0)
-    g_bots[freeIdx].nextNavAt = now + float(freeIdx % 10) * (WTO_AI_NAV_TICK_SEC / 10.0)
-    g_bots[freeIdx].route.nextReplanAt = now + float(freeIdx % 12) * 0.2
+    g_bots[freeIdx].nextTacticsAt = now - 0.01
+    g_bots[freeIdx].nextNavAt = now - 0.01
+    g_bots[freeIdx].route.nextReplanAt = now - 0.01
     g_cmd_dirty = true
   return freeIdx
 
@@ -114,6 +118,7 @@ def private wto_phys_slot_available() : bool
 [es(tag=server, on_event=(EventMissionUnload, EventEntityManagerBeforeClear, EventEcsMissionLoaded))]
 def wto_ai_mission_reset_es(evt : Event)
   wto_reset_runtime()
+  wto_drive_announce_script_ready()
 
 [es(tag=server)]
 def wto_ai_zone_captured_es(evt : EventZoneCaptured)
@@ -199,6 +204,7 @@ def wto_ai_world_tick_es(act : UpdateStageInfoAct)
     if g_bots[i].used && (now - g_bots[i].lastSeenAt) > 3.5
       g_bots[i] = WtoBotSlot()
   if !g_world.valid
+    wto_drive_announce_script_ready()
     print("WTO_AI|RUNTIME_READY\n")
   wto_world_refresh(now, g_world)
   wto_crowd_update_all(g_world, g_bots, g_crowd)
@@ -272,7 +278,7 @@ def wto_ai_phys_tick_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref 
   if unit == null || !unit.isAlive || unit.isDelayed || unit.isHumanPlayer || vehicle_net_phys.physEdit == null
     return
   let idx = wto_find_slot(eid)
-  if idx < 0 || g_bots[idx].drive.routeAFallback
+  if idx < 0
     return
   if !g_bots[idx].drive.routeBOwned && !wto_phys_slot_available()
     return

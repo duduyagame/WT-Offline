@@ -56,10 +56,21 @@
         "written_for": "2.61.0.37",
         "locate": {
           "method": "signature",
-          "pattern": "48 b8 69 6e 61 63 74 69 76 65 48 89 44 24 30 c6 44 24 38 00 c6 44 24 67 0f 48 89 44 24 50 c6 44 24 58 00 48 8b 8b a8 01 00 00 e8 ?? ?? ?? ?? 48 89 84 24 a0 00 00 00 4c 89 74 24 20 48 8d 54 24 50 4c 8d 44 24 30 48 89 d9 41 b9 ?? ?? ?? ?? e8 ?? ?? ?? ??",
-          "captures": {
+          "pattern": "48 b8 69 6e 61 63 74 69 76 65 48 89 44 24 30 c6 44 24 38 00 c6 44 24 67 0f 48 89 44 24 50 c6 44 24 58 00 48 8b 8b a8 01 00 00 e8 ?? ?? ?? ?? 48 89 84 24 a0 00 00 00 4c 89 74 24 20 48 8d 54 24 50 4c 8d 44 24 30 48 89 d9 41 b9 ?? ?? ?? ?? e8 ?? ?? ?? ??"
+          ,"captures": {
             "inactive": { "offset": 75, "type": "u32" }
           }
+        }
+      }]
+    },
+    // Unit::setBehaviorTree (vtable +0x1f0 and direct calls from BotSystem attaching "tankBot").
+    // 2.61.0.37: 0x4e89b0. 2.61.0.58: 0x4e8f60.
+    "ground_ai_set_beh_tree": {
+      "variants": [{
+        "written_for": "2.61.0.37",
+        "locate": {
+          "method": "signature",
+          "pattern": "41 56 56 57 53 48 83 ec 48 8b 81 ?? ?? ?? ?? a9 00 01 00 00 75 1a 48 8b 81 ?? ?? ?? ?? 48 85 c0 74 2e f6 80 ?? ?? ?? ?? 80 75 25 e9 ?? ?? ?? ??"
         }
       }]
     }

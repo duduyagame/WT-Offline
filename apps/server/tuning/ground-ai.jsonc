@@ -101,9 +101,6 @@
     "steerSign": 1.0,
     "deadEchoSec": 1.2,
     "controlTimeoutSec": 1.0,
-    // When false, failed or timed-out bots brake in place and log the cause instead of
-    // handing movement back to stock tankBot (intended for testing).
-    "returnToStockOnFailure": true,
     "cornerBrakeAccel": 1.75,
     "pivotAngleDeg": 75.0,
     "stuckWindowSec": 3.6,

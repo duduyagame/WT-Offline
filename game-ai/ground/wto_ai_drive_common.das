@@ -19,6 +19,13 @@ require %appGame.wtoai.wto_ai_math_common
 require %appGame.wtoai.wto_ai_types_common
 
 [never_inline]
+def public wto_drive_announce_script_ready()
+  let own = (WTO_AI_ENABLED && WTO_AI_LAYER_NAVIGATION && WTO_AI_NAV_DRIVE_MODE == "vehicle_phys") ? "1" : "0"
+  using() <| $(var blk : DataBlock)
+    add(blk, "ownMovement", own)
+    call_mission_action("wtoGroundAiScriptReady", blk)
+
+[never_inline]
 def public wto_drive_request_control(eid : EntityId; holdMs : int)
   using() <| $(var blk : DataBlock)
     add(blk, "eid", "{uint(eid)}")
@@ -56,7 +63,8 @@ def private wto_check_echo_watchdog(unitMissionName : string; var actor : Vehicl
   if !throttleEchoed || !steeringEchoed
     st.deadEchoSec += clamp(dt, 0.0, 0.15)
     if st.deadEchoSec >= WTO_AI_NAV_DEAD_ECHO_SEC
-      print("WTO_AI|PHYS_FALLBACK|actor={unitMissionName}|eid={uint(slot.eid)}|autoReturn={WTO_AI_NAV_RETURN_TO_STOCK}\n")
+      if !st.failLogged
+        print("WTO_AI|PHYS_STALL|actor={unitMissionName}|eid={uint(slot.eid)}\n")
       return false
   else
     st.deadEchoSec = 0.0
@@ -135,62 +143,33 @@ def private wto_compute_cruise_axes(cmd : WtoDriveCmd const&; spec : WtoVehicleS
     outThr = clamp(0.45 + vErr * 0.45, 0.15, 1.0)
 
 [never_inline]
-def private wto_release_phys_owner(gm : IGroundModel const?; var actor : VehiclePhysActor&;
-                                   var slot : WtoBotSlot&; reason : string)
-  assume st = slot.drive
-  if !st.routeBOwned
-    return
-  print("WTO_AI|DRIVE_RELEASE|eid={uint(slot.eid)}|reason={reason}\n")
-  if gm != null && gm.moveSys != null && gm.moveSys.inactive
-    wto_set_phys_axes(actor, 0.0, 0.0, 0.0, 0.0)
-  wto_drive_request_control(slot.eid, 0)
-  st.routeBOwned = false
-  st.prevThr = 0.0
-  st.prevStr = 0.0
-  st.deadEchoSec = 0.0
-
-[never_inline]
 def private wto_drive_is_immobilized(actor : VehiclePhysActor const&) : bool
   assume dmg = actor.phys.currentState.damageState
   return (!dmg.allowMoveControl || dmg.engineReadyness <= 0.0 ||
           dmg.driverReadyness <= 0.0 || (dmg.trackLBroken && dmg.trackRBroken))
 
 [never_inline]
-def private wto_drive_handle_failure(gm : IGroundModel const?; var actor : VehiclePhysActor&;
-                                     var slot : WtoBotSlot&; reason : string; permanent : bool)
+def private wto_drive_halt_on_failure(var actor : VehiclePhysActor&;
+                                      var slot : WtoBotSlot&; reason : string)
   assume st = slot.drive
-  if WTO_AI_NAV_RETURN_TO_STOCK
-    if permanent
-      st.routeAFallback = true
-    wto_release_phys_owner(gm, actor, slot, reason)
-    return
   if !st.failLogged
     st.failLogged = true
-    print("WTO_AI|DRIVE_FAIL|eid={uint(slot.eid)}|reason={reason}|autoReturn=false\n")
+    print("WTO_AI|DRIVE_FAIL|eid={uint(slot.eid)}|reason={reason}\n")
   st.prevThr = 0.0
   st.prevStr = 0.0
   st.deadEchoSec = 0.0
   wto_set_phys_axes(actor, 0.0, 0.0, 1.0, 1.0)
 
 [never_inline]
-def private wto_prepare_phys_owner(gm : IGroundModel const?; var actor : VehiclePhysActor&;
-                                   now : float; var slot : WtoBotSlot&) : bool
+def private wto_ensure_phys_owner(gm : IGroundModel const?; var actor : VehiclePhysActor&;
+                                  var slot : WtoBotSlot&) : bool
   assume st = slot.drive
   if gm == null || gm.moveSys == null
-    wto_release_phys_owner(gm, actor, slot, "missing_movesys")
     return false
-  if st.routeBOwned && !gm.moveSys.inactive
-    wto_release_phys_owner(gm, actor, slot, "external_inactive_reset")
-    st.nextControlRequestAt = now + 1.0
-    return false
-  if now >= st.nextControlRequestAt
-    if !st.routeBOwned && gm.moveSys.inactive
-      return false
-    wto_drive_request_control(slot.eid, int(WTO_AI_NAV_CONTROL_TIMEOUT_SEC * 1000.0))
+  if !st.routeBOwned || !gm.moveSys.inactive
+    wto_drive_request_control(slot.eid, 1000)
     if !gm.moveSys.inactive
-      st.nextControlRequestAt = now + WTO_AI_NAV_CONTROL_TIMEOUT_SEC
       return false
-    st.nextControlRequestAt = now + min(WTO_AI_NAV_TICK_SEC, WTO_AI_NAV_CONTROL_TIMEOUT_SEC * 0.5)
     if !st.routeBOwned
       slot.spec.isTracked = actor.phys.trackWidth > 0.01
       slot.spec.canPivot = slot.spec.isTracked && actor.phys.haveSeparateBrakes
@@ -201,15 +180,15 @@ def private wto_prepare_phys_owner(gm : IGroundModel const?; var actor : Vehicle
 def public wto_drive_step_phys(var unit : Unit?; unitMissionName : string;
                                gm : IGroundModel const?; var actor : VehiclePhysActor&;
                                dt, now : float; var slot : WtoBotSlot&)
-  if unit == null || actor.physEdit == null || slot.drive.routeAFallback
+  if unit == null || actor.physEdit == null
     return
-  if !wto_prepare_phys_owner(gm, actor, now, slot)
+  if !wto_ensure_phys_owner(gm, actor, slot)
     return
   if !slot.driveCmd.valid || (!slot.order.valid && !WTO_AI_LAYER_TACTICS)
-    wto_drive_handle_failure(gm, actor, slot, "invalid_drive_cmd", false)
+    wto_drive_halt_on_failure(actor, slot, "invalid_drive_cmd")
     return
-  if now > slot.nextNavAt + WTO_AI_NAV_TICK_SEC
-    wto_drive_handle_failure(gm, actor, slot, "stale_nav_tick", false)
+  if now > slot.nextNavAt + WTO_AI_NAV_TICK_SEC * 2.0
+    wto_drive_halt_on_failure(actor, slot, "stale_nav_tick")
     return
   let immobile = wto_drive_is_immobilized(actor)
   slot.tactics.immobilized = immobile
@@ -220,7 +199,7 @@ def public wto_drive_step_phys(var unit : Unit?; unitMissionName : string;
     wto_set_phys_axes(actor, 0.0, 0.0, 1.0, 1.0)
     return
   if !wto_check_echo_watchdog(unitMissionName, actor, dt, slot)
-    wto_drive_handle_failure(gm, actor, slot, "dead_echo", true)
+    wto_drive_halt_on_failure(actor, slot, "dead_echo")
     return
   slot.drive.failLogged = false
   vehicle_actor_set_allow_move_control(actor, true)

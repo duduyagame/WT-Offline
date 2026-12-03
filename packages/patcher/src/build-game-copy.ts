@@ -140,9 +140,6 @@ export function buildGameCopy(inputs: GameCopyInputs): GameCopyBuild {
   const executableFolder = dirname(GAME_FILES.executable);
   const hookSettings = networkHookSettings(endpoint, stockImage, native.values, {
     loggingEnabled: inputs.hookLogging ?? true,
-    ...(customGroundDrive && inputs.groundAi?.config.navigation.returnToStockOnFailure === false
-      ? { groundAiReturnToStock: false }
-      : {}),
   });
   const files: GameCopyFile[] = [
     { path: GAME_FILES.charPack, content: core.charPack },
