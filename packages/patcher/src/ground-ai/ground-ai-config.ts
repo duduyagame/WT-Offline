@@ -56,6 +56,7 @@ export interface GroundAiConfig {
     readonly steerSign: number;
     readonly deadEchoSec: number;
     readonly controlTimeoutSec: number;
+    readonly returnToStockOnFailure: boolean;
     readonly cornerBrakeAccel: number;
     readonly pivotAngleDeg: number;
     readonly stuckWindowSec: number;
@@ -165,6 +166,7 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_NAV_STEER_SIGN', 'float', c.navigation.steerSign],
     ['WTO_AI_NAV_DEAD_ECHO_SEC', 'float', c.navigation.deadEchoSec],
     ['WTO_AI_NAV_CONTROL_TIMEOUT_SEC', 'float', c.navigation.controlTimeoutSec],
+    ['WTO_AI_NAV_RETURN_TO_STOCK', 'bool', c.navigation.returnToStockOnFailure],
     ['WTO_AI_NAV_CORNER_BRAKE_ACCEL', 'float', c.navigation.cornerBrakeAccel],
     ['WTO_AI_NAV_PIVOT_ANGLE_DEG', 'float', c.navigation.pivotAngleDeg],
     ['WTO_AI_NAV_STUCK_WINDOW_SEC', 'float', c.navigation.stuckWindowSec],

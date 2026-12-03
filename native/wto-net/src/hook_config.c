@@ -5,6 +5,8 @@
  *   port=<local server port>       without a valid port the hooks still answer every host name
  *                                  locally but refuse every connection that would leave the machine
  *   log=0|1                        optional, defaults to 1; when 0, wto_ws.log is not opened
+ *   ground_ai_return_to_stock=0|1  optional, defaults to 1; when 0, timed-out ground AI control
+ *                                  stays paused instead of returning to stock tankBot (testing)
  *   exe.time_date_stamp=0x...      the executable the native values were resolved for
  *   exe.size_of_image=0x...
  *   native.<name>=<value>          what the LocalMP modules need from the executable: RVAs of
@@ -35,6 +37,7 @@ static wchar_t g_folder[MAX_PATH];
 static CRITICAL_SECTION g_log_lock;
 static FILE *g_log;
 static int g_log_enabled = 1;
+static int g_ground_ai_return_to_stock = 1;
 static NativeValue g_native[NATIVE_VALUES_MAX];
 static size_t g_native_count;
 static int64_t g_exe_time_date_stamp = -1;
@@ -102,6 +105,8 @@ static void read_settings(void)
             read_port(line + 5);
         else if (strncmp(line, "log=", 4) == 0)
             g_log_enabled = atoi(line + 4) != 0;
+        else if (strncmp(line, "ground_ai_return_to_stock=", 26) == 0)
+            g_ground_ai_return_to_stock = atoi(line + 26) != 0;
         else if (strncmp(line, "exe.time_date_stamp=", 20) == 0)
             parse_value(line + 20, &g_exe_time_date_stamp);
         else if (strncmp(line, "exe.size_of_image=", 18) == 0)
@@ -136,6 +141,11 @@ int config_native_matches_executable(void)
     return nt->Signature == IMAGE_NT_SIGNATURE &&
            (int64_t)nt->FileHeader.TimeDateStamp == g_exe_time_date_stamp &&
            (int64_t)nt->OptionalHeader.SizeOfImage == g_exe_size_of_image;
+}
+
+int config_ground_ai_return_to_stock(void)
+{
+    return g_ground_ai_return_to_stock;
 }
 
 void config_load(HMODULE self)

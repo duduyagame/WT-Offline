@@ -13,3 +13,5 @@ void describe_address(const struct sockaddr *name, int length, char *text, size_
 int config_native_value(const char *name, int64_t *value);
 /* Whether the settings were resolved for the executable this process runs (PE time stamp and size). */
 int config_native_matches_executable(void);
+/* Whether timed-out ground AI control returns to stock tankBot (wto_ws.cfg "ground_ai_return_to_stock="); 1 by default. */
+int config_ground_ai_return_to_stock(void);

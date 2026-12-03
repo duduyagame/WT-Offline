@@ -126,6 +126,7 @@ function readNavigationSection(nav: TuningReader): GroundAiTuning['navigation'] 
     steerSign,
     deadEchoSec: nav.number('deadEchoSec', { min: 0.3, max: 10 }),
     controlTimeoutSec: nav.number('controlTimeoutSec', { min: 0.3, max: 10 }),
+    returnToStockOnFailure: nav.bool('returnToStockOnFailure'),
     cornerBrakeAccel: nav.number('cornerBrakeAccel', { min: 0.5, max: 8 }),
     pivotAngleDeg: nav.number('pivotAngleDeg', { min: 25, max: 150 }),
     stuckWindowSec: nav.number('stuckWindowSec', { min: 1, max: 15 }),

@@ -52,6 +52,7 @@ def private wto_reset_runtime()
     if g_bots[i].drive.routeBOwned
       wto_drive_request_control(g_bots[i].eid, 0)
     g_bots[i] = WtoBotSlot()
+  wto_drive_release_all()
 
 [never_inline]
 def private wto_find_slot(eid : EntityId) : int

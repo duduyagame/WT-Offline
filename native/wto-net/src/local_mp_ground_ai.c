@@ -21,6 +21,7 @@ typedef struct GroundAiDriveControl {
     uint8_t *move_system;
     uint32_t eid;
     float remaining_seconds;
+    int stalled_logged;
 } GroundAiDriveControl;
 
 static MissionActionFn orig_mission_action;
@@ -58,25 +59,40 @@ static void give_back_drive(GroundAiDriveControl *control, const char *reason)
     memset(control, 0, sizeof(*control));
 }
 
+static void release_by_eid(uint32_t eid, const char *reason)
+{
+    size_t i;
+    for (i = 0; i < sizeof(controls) / sizeof(controls[0]); i++) {
+        if (controls[i].unit == NULL)
+            continue;
+        if (eid == 0 || controls[i].eid == eid)
+            give_back_drive(&controls[i], reason);
+    }
+}
+
 static void update_drive_control(uint32_t eid, uint32_t hold_ms)
 {
-    uint8_t *unit = (uint8_t *)g_lmp_get_unit_by_eid(eid);
-    uint8_t *move_system = get_move_system(unit);
-    uint8_t *owner = move_system ? get_bot_owner(unit, eid) : NULL;
+    uint8_t *unit;
+    uint8_t *move_system;
+    uint8_t *owner;
     GroundAiDriveControl *control;
     uint8_t *inactive;
 
+    if (hold_ms == 0) {
+        release_by_eid(eid, eid == 0 ? "mission reset" : "script released");
+        return;
+    }
+    if (eid == 0 || !local_mp_is_host())
+        return;
+    unit = (uint8_t *)g_lmp_get_unit_by_eid(eid);
+    move_system = get_move_system(unit);
+    owner = move_system ? get_bot_owner(unit, eid) : NULL;
     if (owner == NULL)
         return;
     control = &controls[owner[LMP_MP_OFF_PID]];
     if (control->unit != NULL &&
         (control->eid != eid || control->unit != unit || control->move_system != move_system))
         give_back_drive(control, "vehicle changed");
-    if (hold_ms == 0) {
-        if (control->unit != NULL)
-            give_back_drive(control, "script released");
-        return;
-    }
 
     inactive = move_system + g_lmp.ground_ai_move_inactive;
     if (control->unit == NULL) {
@@ -89,6 +105,7 @@ static void update_drive_control(uint32_t eid, uint32_t hold_ms)
         log_line("local_mp: ground AI acquired drive eid=%#lx", (unsigned long)eid);
     }
     control->remaining_seconds = (float)hold_ms / 1000.0f;
+    control->stalled_logged = 0;
 }
 
 static int read_uint(const void *blk, const char *key, uint32_t *out)
@@ -115,8 +132,9 @@ static void __fastcall hook_mission_action(const char *name, const void *blk)
         orig_mission_action(name, blk);
         return;
     }
-    if (blk == NULL || !local_mp_is_host() ||
-        !read_uint(blk, "eid", &eid) || eid == 0 || !read_uint(blk, "holdMs", &hold_ms))
+    if (blk == NULL || !read_uint(blk, "eid", &eid) || !read_uint(blk, "holdMs", &hold_ms))
+        return;
+    if (hold_ms > 0 && (eid == 0 || !local_mp_is_host()))
         return;
     AcquireSRWLockExclusive(&control_lock);
     update_drive_control(eid, hold_ms);
@@ -149,8 +167,15 @@ void local_mp_ground_ai_update(float dt)
         }
         if (dt > 0.0f)
             control->remaining_seconds -= dt;
-        if (control->remaining_seconds <= 0.0f)
-            give_back_drive(control, "script stopped renewing control");
+        if (control->remaining_seconds <= 0.0f) {
+            if (config_ground_ai_return_to_stock()) {
+                give_back_drive(control, "script stopped renewing control");
+            } else if (!control->stalled_logged) {
+                control->stalled_logged = 1;
+                log_line("local_mp: ground AI control stalled eid=%#lx (auto-return disabled; stock movement kept paused)",
+                    (unsigned long)control->eid);
+            }
+        }
     }
     ReleaseSRWLockExclusive(&control_lock);
 }
