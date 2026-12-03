@@ -188,6 +188,7 @@ export async function startServer(options: ServerOptions): Promise<RunningServer
     tuning.battle,
     spawnRules,
     botAircraftLoadouts,
+    tuning.groundAi.mode === 'stock' ? undefined : tuning.groundAi.lineupWeights,
     (ctx) => modRuntime.runBattleFilterMissions(ctx),
   );
   const economy = new BattleEconomy(

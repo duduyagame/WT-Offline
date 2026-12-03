@@ -19,6 +19,7 @@ import {
   isModeEligibleForLineup,
   lineupMrank,
   selectCustomBots,
+  type TankLineupWeights,
   type CustomBotsPool,
 } from './battle-ranks.ts';
 import type { BattleSessionStore } from './battle-session-store.ts';
@@ -104,6 +105,7 @@ export class BattleMatchmaker {
   readonly #tuning: BattleTuning;
   readonly #spawnRules: BattleSpawnRulesData;
   readonly #aircraftLoadouts: ReadonlyMap<string, BotAircraftLoadout>;
+  readonly #tankWeights: TankLineupWeights | undefined;
   readonly #filterMissions: MissionPoolFilter | undefined;
 
   constructor(
@@ -113,6 +115,7 @@ export class BattleMatchmaker {
     tuning: BattleTuning,
     spawnRules: BattleSpawnRulesData,
     aircraftLoadouts: ReadonlyMap<string, BotAircraftLoadout>,
+    tankWeights: TankLineupWeights | undefined,
     filterMissions?: MissionPoolFilter,
   ) {
     this.#gameModes = gameModes;
@@ -122,6 +125,7 @@ export class BattleMatchmaker {
     this.#tuning = tuning;
     this.#spawnRules = spawnRules;
     this.#aircraftLoadouts = aircraftLoadouts;
+    this.#tankWeights = tankWeights;
     this.#filterMissions = filterMissions;
   }
 
@@ -181,7 +185,7 @@ export class BattleMatchmaker {
       minMrank,
       maxMrank,
       limitPerType: this.#tuning.botPoolLimitPerType,
-    }, declaration.allowBotAircraftLoadouts === false ? undefined : this.#aircraftLoadouts);
+    }, declaration.allowBotAircraftLoadouts === false ? undefined : this.#aircraftLoadouts, this.#tankWeights);
     return {
       ok: true,
       launch: this.#buildLaunchPlan(input, chosenMode, mission, coalitions, playerMrank, minMrank, maxMrank, customBots),

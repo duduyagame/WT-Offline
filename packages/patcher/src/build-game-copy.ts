@@ -23,7 +23,7 @@ import {
   type GamePackResult,
   type GroundAiBuildInputs,
 } from './ground-ai/game-pack.ts';
-import { isGroundAiActive } from './ground-ai/ground-ai-config.ts';
+import { groundAiOwnsMovement, isGroundAiActive } from './ground-ai/ground-ai-config.ts';
 import { rebuildGuiPack } from './gui-pack.ts';
 import { rebuildMainPack } from './main-pack.ts';
 import { collectModAddonMounts, type ModAddonMount } from './mods/addon-register.ts';
@@ -130,7 +130,7 @@ export function buildGameCopy(inputs: GameCopyInputs): GameCopyBuild {
 
   const executable = patchExecutableWithMods(inputs.stock.executable, folders.exe, enabledMods);
   const stockImage = new PeImage(inputs.stock.executable);
-  const customGroundDrive = groundAiActive && inputs.groundAi?.config.layers.navigation &&
+  const customGroundDrive = groundAiActive && inputs.groundAi !== undefined && groundAiOwnsMovement(inputs.groundAi.config) &&
     inputs.groundAi.config.navigation.driveMode === 'vehicle_phys';
   const nativeDefinitions = loadNativeModules(folders.native)
     .filter((module) => customGroundDrive || module.module !== 'local_mp_ground_ai');

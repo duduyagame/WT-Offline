@@ -2,11 +2,15 @@
  * Typed, range-validated reader for `tuning/ground-ai.jsonc`.
  */
 import type { DiscoveredMod } from '@wto/mods';
-import type { GroundAiConfig } from '@wto/patcher';
+import { GROUND_AI_MODES, type GroundAiConfig, type GroundAiMode } from '@wto/patcher';
+import type { TankLineupWeights } from '../battle/battle-ranks.ts';
 import { tuningFiles } from './tuning-loader.ts';
 import { TuningError, type TuningReader } from './tuning-reader.ts';
 
-export type GroundAiTuning = GroundAiConfig;
+export interface GroundAiTuning extends GroundAiConfig {
+  /** Tank pool weights by class, used only when a custom ground AI mode is active. */
+  readonly lineupWeights: TankLineupWeights;
+}
 
 const DRIVE_MODES = new Set(['vehicle_phys', 'movesys']);
 
@@ -19,17 +23,11 @@ export function loadGroundAiTuning(
 }
 
 export function readGroundAiTuning(reader: TuningReader): GroundAiTuning {
-  const layers = reader.object('layers');
   const cadence = reader.object('cadence');
   const diag = reader.object('diagnostics');
   return {
-    enabled: reader.bool('enabled'),
-    layers: {
-      macro: layers.bool('macro'),
-      tactics: layers.bool('tactics'),
-      navigation: layers.bool('navigation'),
-      fireControl: layers.bool('fireControl'),
-    },
+    mode: readMode(reader),
+    lineupWeights: readLineupWeights(reader.object('lineupWeights')),
     cadence: {
       maxBots: cadence.int('maxBots', { min: 1, max: 64 }),
       macroTickSec: cadence.number('macroTickSec', { min: 0.1, max: 5 }),
@@ -46,6 +44,27 @@ export function readGroundAiTuning(reader: TuningReader): GroundAiTuning {
       telemetry: diag.bool('telemetry'),
       telemetryIntervalSec: diag.number('telemetryIntervalSec', { min: 0.5, max: 60 }),
     },
+  };
+}
+
+function readMode(reader: TuningReader): GroundAiMode {
+  const mode = reader.string('mode');
+  const known = GROUND_AI_MODES.find((candidate) => candidate === mode);
+  if (known === undefined) {
+    throw new TuningError(`tuning file ground-ai.jsonc: mode must be one of ${GROUND_AI_MODES.map((m) => `"${m}"`).join(', ')} (found "${mode}")`);
+  }
+  return known;
+}
+
+function readLineupWeights(weights: TuningReader): TankLineupWeights {
+  const range = { min: 0.01, max: 10 };
+  return {
+    spaa: weights.number('spaa', range),
+    lightTank: weights.number('lightTank', range),
+    tankDestroyer: weights.number('tankDestroyer', range),
+    heavyTank: weights.number('heavyTank', range),
+    mediumTank: weights.number('mediumTank', range),
+    other: weights.number('other', range),
   };
 }
 

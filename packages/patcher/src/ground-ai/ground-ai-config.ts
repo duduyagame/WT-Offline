@@ -3,14 +3,18 @@
  * build-time daScript constant compilation (`game/wtoai/wto_ai_config_common.das`).
  */
 
+/**
+ * Which parts of the ground AI replace stock behavior. Each mode is a complete combination:
+ * - `stock`: stock tankBot moves, aims and fires; no scripts are packed.
+ * - `fire`: stock movement and destinations; custom perception and fire permission.
+ * - `drive`: custom team orders and driving; stock aiming and firing (debugging).
+ * - `full`: every custom layer.
+ */
+export const GROUND_AI_MODES = ['stock', 'fire', 'drive', 'full'] as const;
+export type GroundAiMode = (typeof GROUND_AI_MODES)[number];
+
 export interface GroundAiConfig {
-  readonly enabled: boolean;
-  readonly layers: {
-    readonly macro: boolean;
-    readonly tactics: boolean;
-    readonly navigation: boolean;
-    readonly fireControl: boolean;
-  };
+  readonly mode: GroundAiMode;
   readonly cadence: {
     readonly maxBots: number;
     readonly macroTickSec: number;
@@ -88,9 +92,17 @@ export interface GroundAiConfig {
 }
 
 export function isGroundAiActive(config: GroundAiConfig | undefined): boolean {
-  if (!config || !config.enabled) return false;
-  const { macro, tactics, navigation, fireControl } = config.layers;
-  return macro || tactics || navigation || fireControl;
+  return config !== undefined && config.mode !== 'stock';
+}
+
+/** True when custom team orders and driving replace stock movement. */
+export function groundAiOwnsMovement(config: GroundAiConfig): boolean {
+  return config.mode === 'drive' || config.mode === 'full';
+}
+
+/** True when custom perception and fire permission replace stock aiming and firing. */
+export function groundAiOwnsFire(config: GroundAiConfig): boolean {
+  return config.mode === 'fire' || config.mode === 'full';
 }
 
 type DasEntry = readonly [name: string, kind: 'bool' | 'int' | 'float' | 'string', value: boolean | number | string];
@@ -112,12 +124,15 @@ export function compileGroundAiConfigDas(config: GroundAiConfig): string {
 }
 
 function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
+  const movement = groundAiOwnsMovement(c);
+  const fire = groundAiOwnsFire(c);
   return [
-    ['WTO_AI_ENABLED', 'bool', c.enabled],
-    ['WTO_AI_LAYER_MACRO', 'bool', c.layers.macro],
-    ['WTO_AI_LAYER_TACTICS', 'bool', c.layers.tactics],
-    ['WTO_AI_LAYER_NAVIGATION', 'bool', c.layers.navigation],
-    ['WTO_AI_LAYER_FIRE_CONTROL', 'bool', c.layers.fireControl],
+    ['WTO_AI_ENABLED', 'bool', isGroundAiActive(c)],
+    ['WTO_AI_LAYER_MACRO', 'bool', movement],
+    // Perception runs inside the tactics layer, so every custom mode keeps it on.
+    ['WTO_AI_LAYER_TACTICS', 'bool', movement || fire],
+    ['WTO_AI_LAYER_NAVIGATION', 'bool', movement],
+    ['WTO_AI_LAYER_FIRE_CONTROL', 'bool', fire],
     ['WTO_AI_MAX_TRACKED_BOTS', 'int', c.cadence.maxBots],
     ['WTO_AI_MACRO_TICK_SEC', 'float', c.cadence.macroTickSec],
     ['WTO_AI_TACTICS_TICK_SEC', 'float', c.cadence.tacticsTickSec],

@@ -1,14 +1,22 @@
-// Ground battle AI modular configuration.
-// Shipped defaults keep takeover layers off; per-client overrides live in <dataDir>/tuning/ground-ai.jsonc
-// and compile into game/wtoai/wto_ai_config_common.das when building the game copy.
+// Ground battle AI configuration.
+// Per-client overrides live in <dataDir>/tuning/ground-ai.jsonc. The game copy build compiles the
+// layer settings into game/wtoai/wto_ai_config_common.das; the local server reads lineupWeights.
 {
-  "enabled": true,
+  // "stock": stock AI only, no scripts packed, stock lineup weights.
+  // "fire": stock movement and destinations, custom perception and fire permission.
+  // "drive": custom team orders and driving, stock aiming and firing (debugging).
+  // "full": every custom layer.
+  "mode": "stock",
 
-  "layers": {
-    "macro": false,
-    "tactics": false,
-    "navigation": false,
-    "fireControl": false
+  // Relative pick weights of AI tank classes in a battle's bot pool. Offline values; ignored in
+  // "stock" mode, where every vehicle keeps the stock weight of 1.
+  "lineupWeights": {
+    "spaa": 0.12,
+    "lightTank": 0.45,
+    "tankDestroyer": 0.55,
+    "heavyTank": 0.85,
+    "mediumTank": 1.15,
+    "other": 1.0
   },
 
   "cadence": {

@@ -68,8 +68,10 @@ export {
 } from './ground-ai/game-pack.ts';
 export {
   compileGroundAiConfigDas,
+  GROUND_AI_MODES,
   isGroundAiActive,
   type GroundAiConfig,
+  type GroundAiMode,
 } from './ground-ai/ground-ai-config.ts';
 export { rebuildGuiPack, type AppliedGuiPatch, type GuiPackResult } from './gui-pack.ts';
 export { loadGuiPatches, type GuiScriptEdit, type GuiScriptPatch, type GuiScriptVariant } from './gui-patch-definition.ts';
