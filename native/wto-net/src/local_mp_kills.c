@@ -47,7 +47,7 @@ static void dec_mplayer_stat_pos(uint8_t *mp, size_t off)
         *(int16_t *)(mp + off) = (int16_t)(v - 1);
 }
 
-void local_mp_add_mplayer_score(uint8_t *mp, float delta, uint32_t event_id)
+static void add_mplayer_score(uint8_t *mp, float delta, uint32_t event_id, uint8_t add_team)
 {
     uint8_t *app = g_local_mp_app ? *g_local_mp_app : NULL;
     int32_t total;
@@ -55,9 +55,19 @@ void local_mp_add_mplayer_score(uint8_t *mp, float delta, uint32_t event_id)
         return;
     if (app == NULL || *(void **)(app + LMP_APP_OFF_SCORE_RULES) == NULL)
         return;
-    fn_mplayer_add_score(mp, delta, event_id, 1);
+    fn_mplayer_add_score(mp, delta, event_id, add_team);
     total = *(int32_t *)(mp + LMP_MP_OFF_SCORE);
     *(int16_t *)(mp + LMP_MP_OFF_FALLBACK_SCORE) = (total > 32767) ? (int16_t)32767 : (int16_t)total;
+}
+
+void local_mp_add_mplayer_score(uint8_t *mp, float delta, uint32_t event_id)
+{
+    add_mplayer_score(mp, delta, event_id, 1);
+}
+
+void local_mp_add_personal_score(uint8_t *mp, float delta, uint32_t event_id)
+{
+    add_mplayer_score(mp, delta, event_id, 0);
 }
 
 static int is_same_severe_offender(const uint8_t *victim, const uint8_t *killer_mp)

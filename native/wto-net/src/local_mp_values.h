@@ -82,6 +82,10 @@ typedef struct LmpValues {
     size_t barrel_unit_ref, breech_unit, barrel_notice_id, breech_notice_id, avionics_unit, hit_event_offender;
     size_t mpi_msg_id_off, enemy_part_dmg_mpi_id, enemy_part_hit_mpi_id;
 
+    /* local_mp_zones */
+    uint8_t *apply_zone_damage;
+    size_t zone_health, zone_max_health, zone_team, zone_flags, zone_airfield_mask;
+
     /* local_mp_air_events */
     uint8_t *prepare_local_mission, *use_kill_streaks, *gameplay, *kill_streak_name_map, *add_kill_streak_points;
     uint8_t *air_event_battle_center, *mission_max_rank, *air_event_terrain_height, *air_event_switch_unit;

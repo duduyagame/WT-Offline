@@ -139,6 +139,7 @@ static const LocalMpModule MODULES[] = {
     { "local_mp_scores", install_local_mp_score_reader },
     { "local_mp_kills", install_local_mp_kill_hooks },
     { "local_mp_events", install_local_mp_event_hooks },
+    { "local_mp_zones", install_local_mp_zone_hooks },
     { "local_mp_nuke", install_local_mp_nuke_hooks },
     { "local_mp_support", install_local_mp_support_hooks },
     { "local_mp_damage_notifications", install_local_mp_damage_notification_hooks },

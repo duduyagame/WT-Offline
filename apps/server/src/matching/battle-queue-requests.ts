@@ -113,11 +113,13 @@ function handleEnqueue(
     ...(launch.selectedSlot ? [launch.selectedSlot.unitName] : slotVehicles),
     ...launch.extraBattleSlots.map((slot) => slot.unitName),
   ]);
-  const awards = deps.economy.bannerParams(playerVehicles, economyDifficulty(modes[0]!.declaration.difficulty));
   setImmediate(() => {
     if (!deps.sessions.isPending(userId, launch.sessionId)) return;
     deps.sessions.clearPending(userId, launch.sessionId);
-    deps.notifyLaunch(userId, battleLaunchNotify(launch, awards, deps.economy.missionScores()));
+    const battle = deps.sessions.findForUser(launch.sessionId, userId);
+    if (!battle) return;
+    const awards = deps.economy.bannerParams(playerVehicles, economyDifficulty(battle.difficulty), battle.modeName);
+    deps.notifyLaunch(userId, battleLaunchNotify(launch, awards, deps.economy.missionScores(battle.modeName)));
   });
   return {};
 }

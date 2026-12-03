@@ -52,17 +52,24 @@ function wtoBannerReward(awards, unit, ev) {
   if (code == EXP_EVENT_INEFFECTIVE_HIT)
     return { wp = 0, exp = 0 }
   let isCapture = code == EXP_EVENT_CAPTURE_ZONE
+  let isZoneDamage = code == EXP_EVENT_DAMAGE_ZONE
+  let isBombingZone = isZoneDamage || code == EXP_EVENT_DESTROY_ZONE
+  let friendly = (ev?.friendly ?? 0) != 0
+  if (isBombingZone && friendly)
+    return null
+  let isObjective = isCapture || isBombingZone
   let expClass = ev?.expClass ?? ""
-  let group = isCapture ? "own" : (awards?.groups?[expClass] ?? "ground")
+  let group = isCapture ? "own" : isBombingZone ? "ground" : (awards?.groups?[expClass] ?? "ground")
   let baseReward = awards?.vehicles?[unit]?[$"{code}:{group}"]
   if (baseReward == null)
     return null
-  let ai = (isCapture || (ev?.victimIsPlayer ?? 0) != 0) ? 1.0 : awards.aiKillK
-  let slClass = isCapture ? 1.0 : (awards?.slClass?[expClass] ?? 1.0)
-  let rpClass = isCapture ? 1.0 : (awards?.rpClass?[expClass] ?? 1.0)
-  if ((ev?.friendly ?? 0) != 0)
+  let ai = (isObjective || (ev?.victimIsPlayer ?? 0) != 0) ? 1.0 : awards.aiKillK
+  let slClass = isObjective ? 1.0 : (awards?.slClass?[expClass] ?? 1.0)
+  let rpClass = isObjective ? 1.0 : (awards?.rpClass?[expClass] ?? 1.0)
+  if (friendly)
     return { wp = -(baseReward[0] * slClass * ai * awards.friendlyKillPenaltyMul + 0.5).tointeger(), exp = 0 }
-  let count = code == EXP_EVENT_UNIT_DAMAGE ? (ev?.damage ?? 0) : 1
+  let damage = ev?.damage ?? 0
+  let count = isZoneDamage ? damage.tofloat() / awards.zoneHealthScale : code == EXP_EVENT_UNIT_DAMAGE ? damage : 1
   return {
     wp = (baseReward[0] * slClass * ai * count + 0.5).tointeger()
     exp = (baseReward[1] * rpClass * ai * count + 0.5).tointeger()

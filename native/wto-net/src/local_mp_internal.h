@@ -25,11 +25,11 @@ typedef const char *(__fastcall *LmpDataBlockGetStrFn)(const void *blk, const ch
 /* One combat event of the local player, as facts only (see local_mp_awards.c). */
 typedef struct LocalMpAwardEvent {
     uint32_t exp_event;         /* EXP_EVENT_* code (globalScripts/expEventConsts.nut) */
-    const uint8_t *victim;      /* destroyed or damaged unit; NULL for a zone capture */
+    const uint8_t *victim;      /* destroyed or damaged unit; NULL for zone events */
     int victim_is_player;       /* victim belongs to an MPlayer (player or bound bot) */
     int friendly;               /* victim was on the local player's team */
     const char *modifier;       /* stock messageModifier, e.g. "from_severe_damage", or NULL */
-    int32_t damage;             /* naval award damage for EXP_EVENT_UNIT_DAMAGE, else 0 */
+    int32_t damage;             /* naval damage points or bombing zone health in basis points */
 } LocalMpAwardEvent;
 
 extern uint8_t **g_local_mp_multiplayer;
@@ -81,6 +81,7 @@ void local_mp_events_begin_death(const uint8_t *victim);
 
 /* Shared MPlayer scoreboard helpers exposed by local_mp_kills.c. */
 void local_mp_add_mplayer_score(uint8_t *mp, float delta, uint32_t event_id);
+void local_mp_add_personal_score(uint8_t *mp, float delta, uint32_t event_id);
 void local_mp_mark_mplayer_dirty(uint8_t *mp);
 void local_mp_inc_mplayer_stat(uint8_t *mp, size_t off);
 
@@ -105,6 +106,8 @@ int install_local_mp_score_reader(void);
 int install_local_mp_nuke_hooks(void);
 int install_local_mp_support_hooks(void);
 int install_local_mp_damage_notification_hooks(void);
+int install_local_mp_zone_hooks(void);
+void local_mp_zones_reset(void);
 int install_local_mp_air_event_hooks(void);
 int install_local_mp_ground_ai_hooks(void);
 void local_mp_ground_ai_update(float dt);

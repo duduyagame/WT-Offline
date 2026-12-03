@@ -111,6 +111,7 @@ static void __fastcall hook_mplayer_init_from_matching(uint8_t *mplayer, uint8_t
         if (*(int32_t *)(info + LMP_MATCH_INFO_OFF_SQUAD_ID) == 0)
             *(int32_t *)(info + LMP_MATCH_INFO_OFF_SQUAD_ID) = 1;
         local_mp_events_reset();
+        local_mp_zones_reset();
         log_line("local_mp: initialized local player team=%d squad=%d",
             (int)(*(int32_t *)(info + LMP_MATCH_INFO_OFF_TEAM)),
             (int)(*(int32_t *)(info + LMP_MATCH_INFO_OFF_SQUAD_ID)));

@@ -64,6 +64,7 @@ export function settleBattle(profile: BlkBlock, report: BattleReport, session: B
   const premiumAccount = remainingPremiumDays(profile, now) > 0;
   const rewards = computeBattleRewards(report, deps.economy, {
     difficulty,
+    modeName: session.modeName,
     economicName: session.economicName,
     premiumAccount,
     hasTalisman: (vehicle) => deps.economy.isPremiumVehicle(vehicle) || ownsModification(profile, vehicle, TALISMAN),

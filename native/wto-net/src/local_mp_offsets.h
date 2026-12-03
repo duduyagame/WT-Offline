@@ -20,10 +20,12 @@
 #define LMP_GUI_STATE_CA_READY          8
 
 #define LMP_EXP_EVENT_CAPTURE_ZONE      2u
+#define LMP_EXP_EVENT_DESTROY_ZONE      3u
 #define LMP_EXP_EVENT_KILL              5u
 #define LMP_EXP_EVENT_KILL_GROUND       6u
 #define LMP_EXP_EVENT_ASSIST            9u
 #define LMP_EXP_EVENT_HIT               13u
+#define LMP_EXP_EVENT_DAMAGE_ZONE       17u
 #define LMP_EXP_EVENT_INEFFECTIVE_HIT   20u
 #define LMP_EXP_EVENT_UNIT_DAMAGE       24u
 #define LMP_EXP_EVENT_SEVERE_DAMAGE     35u
