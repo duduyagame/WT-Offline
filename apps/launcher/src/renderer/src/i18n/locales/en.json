@@ -1067,6 +1067,7 @@
     "launch_server_exited": "The local server is unavailable.",
     "launch_game_failed": "The game process could not start. See the launcher log.",
     "launch_game_files_missing": "Required game launch files are missing or unreadable (they may have been quarantined by antivirus software). Check your security software and the launcher log.",
+    "launch_incomplete_uhq_packs": "This client contains incomplete optional UHQ texture pack(s) ({{packs}}), which causes a texture read crash (81110007). Verify or finish downloading the DLC in Steam or the official launcher and update the offline client, or remove the incomplete content.hq/<pack> folder and content/pkg_<pack>.rq2 from the offline client.",
     "settings_write_failed": "The settings could not be saved.",
     "folder_unreadable": "The folder cannot be read: {{path}}",
     "not_a_game_folder": "The selected folder is not a War Thunder installation: {{path}}",

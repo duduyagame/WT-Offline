@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import { AppError } from '@shared/errors.ts';
 import { rawFs } from '../../util/raw-fs.ts';
 import { linkVerifiedResource, sameResource } from './hardlink-files.ts';
+import { findIncompleteUhqPacks, isPathInUhqPacks } from './uhq-packages.ts';
 
 /**
  * Copy a War Thunder installation into a new or empty folder (install method "copy"). The stock
@@ -72,6 +73,11 @@ export interface CopyProgress {
 /** Every file and folder to copy, relative to `source`. Links and junctions are not followed. */
 export async function planCopy(source: string): Promise<CopyPlan> {
   const fsPromises = rawFs().promises;
+  const incompleteUhq = await findIncompleteUhqPacks(source);
+  const skippedUhq = new Set(incompleteUhq);
+  if (incompleteUhq.length > 0) {
+    console.warn(`[install] skipping incomplete optional UHQ pack(s) in ${source}: ${incompleteUhq.join(', ')}`);
+  }
   const files: CopyEntry[] = [];
   const folders: string[] = [];
   let totalBytes = 0;
@@ -87,11 +93,13 @@ export async function planCopy(source: string): Promise<CopyPlan> {
     for (const entry of entries) {
       const path = join(folder, entry.name);
       if (folder === source && isInSkippedSourceFolder(entry.name)) continue;
+      const relPath = relative(source, path);
+      if (isPathInUhqPacks(relPath, skippedUhq)) continue;
       if (entry.isDirectory()) {
         pending.push(path);
       } else if (entry.isFile()) {
         const { size, mtimeMs } = await fsPromises.lstat(path);
-        files.push({ relativePath: relative(source, path), bytes: size, modifiedAt: mtimeMs });
+        files.push({ relativePath: relPath, bytes: size, modifiedAt: mtimeMs });
         totalBytes += size;
       }
     }

@@ -1067,6 +1067,7 @@
     "launch_server_exited": "本地服务器不可用。",
     "launch_game_failed": "游戏进程无法启动。请查看启动器日志。",
     "launch_game_files_missing": "启动所需的核心文件缺失或无法访问（可能已被安全软件隔离）。请检查安全软件拦截记录或查看启动器日志。",
+    "launch_incomplete_uhq_packs": "客户端包含未下载完整的高清材质包（{{packs}}），直接启动会导致贴图读取报错（81110007）。请在 Steam 或官方启动器验证并补完文件后再更新离线客户端，或手动移除离线目录内对应的 content.hq/<包名> 与 content/pkg_<包名>.rq2。",
     "settings_write_failed": "无法保存设置。",
     "folder_unreadable": "无法读取文件夹：{{path}}",
     "not_a_game_folder": "所选文件夹不是战争雷霆的安装文件夹：{{path}}",
