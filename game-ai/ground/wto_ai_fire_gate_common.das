@@ -16,6 +16,7 @@ require %game.utils.utils_common
 require %appGame.wtoai.wto_ai_config_common
 require %appGame.wtoai.wto_ai_math_common
 require %appGame.wtoai.wto_ai_combat_types_common
+require %appGame.wtoai.wto_ai_fire_speed_common
 require %appGame.wtoai.wto_ai_types_common
 require %appGame.wtoai.wto_ai_sight_common
 
@@ -126,74 +127,89 @@ def private wto_gate_check_all_primary_guns(world : WtoWorldSnap const&; unit : 
   return WTO_DENY_OK
 
 [never_inline]
-def private wto_gate_speed_allowed(distXZ, measuredSpeed : float; spec : WtoVehicleSpec const&) : bool
-  if distXZ > WTO_AI_FC_MID_RANGE_M
-    return measuredSpeed <= WTO_AI_FC_STOP_SPEED_MAX_MPS
-  if distXZ > WTO_AI_FC_CLOSE_RANGE_M
-    let slowCap = min(spec.vMaxFwd * WTO_AI_FC_MID_SLOW_RATIO, WTO_AI_FC_MID_SLOW_MAX_MPS)
-    return measuredSpeed <= slowCap
-  return true
+def private wto_gate_track_aim(now : float; offset : float3; target : EntityId;
+                               aligned, close : bool; var fc : WtoFireState&)
+  let age = now - fc.prevAimAt
+  let sameTrack = target == fc.aimTargetEid && age >= 0.0 && age <= WTO_AI_TACTICS_TICK_SEC
+  if !sameTrack || age > 0.0
+    // Compare offsets so steady tracking can pass while the turret is turning.
+    fc.aimDriftDegSec = sameTrack && age > 0.0 ? length(offset - fc.prevAimOffset) * WTO_RAD_TO_DEG / age : 0.0
+    fc.prevAimOffset = offset
+    fc.prevAimAt = now
+    fc.aimTargetEid = target
+  let settled = sameTrack && aligned && (close || fc.aimDriftDegSec <= WTO_AI_FC_BARREL_SETTLE_DEG_SEC)
+  fc.lastAligned = settled
+  if !sameTrack
+    fc.settleHoldSec = 0.0
+  elif settled
+    fc.settleHoldSec += age
+  else
+    fc.settleHoldSec = max(0.0, fc.settleHoldSec - age)
 
 [never_inline]
-def private wto_gate_log_deny(now, distXZ, measuredSpeed : float; reason, blk : int; var slot : WtoBotSlot&)
+def private wto_gate_log_deny(now, distXZ, measuredSpeed, speedLimit : float; reason, blk : int; var slot : WtoBotSlot&)
   assume fc = slot.fire
   let changed = fc.lastDenyReason != reason || fc.lastDenyBlock != blk
   fc.lastDenyReason = reason
   fc.lastDenyBlock = blk
   if WTO_AI_DIAG_TELEMETRY && reason >= WTO_DENY_SPEED && (changed || (now - fc.lastDenyLogAt) >= 4.0)
     fc.lastDenyLogAt = now
-    print("WTO_AI|DENY|eid={uint(slot.eid)}|reason={reason}|block={blk}|dist={distXZ}|spd={measuredSpeed}\n")
+    print("WTO_AI|DENY|eid={uint(slot.eid)}|reason={reason}|block={blk}|dist={distXZ}|spd={measuredSpeed}|limit={speedLimit}|err={fc.lastAimErrDeg}|drift={fc.aimDriftDegSec}\n")
 
 [never_inline]
-def public wto_fire_gate_try_shoot(world : WtoWorldSnap const&; var unit : Unit?;
-                                   now, dt, distXZ : float; muzzlePos, aimPt, liveDir, wishDir : float3;
-                                   var slot : WtoBotSlot&; var fireBudget : int&)
+def private wto_gate_request_primary_shot(var unit : Unit?; now, distXZ, measuredSpeed, speedLimit : float;
+                                         var slot : WtoBotSlot&)
   assume fc = slot.fire
-  let aimErrDeg = acos(clamp(dot(liveDir, wishDir), -1.0, 1.0)) * WTO_RAD_TO_DEG
-  fc.lastAimErrDeg = aimErrDeg
-  let measuredSpeed = length(unit.vel)
-  let speedOk = wto_gate_speed_allowed(distXZ, measuredSpeed, slot.spec)
-  let allowErrDeg = clamp(atan2(WTO_AI_FC_CLOSE_HIT_RADIUS_M, max(distXZ, 6.0)) * WTO_RAD_TO_DEG, WTO_AI_FC_BASE_ALIGN_DEG, 2.4)
-  let settled = aimErrDeg <= allowErrDeg && fc.barrelOmegaDegSec <= WTO_AI_FC_BARREL_SETTLE_DEG_SEC && speedOk
-  fc.lastAligned = settled
-  fc.settleHoldSec = settled ? (fc.settleHoldSec + clamp(dt, 0.005, 0.10)) : max(0.0, fc.settleHoldSec - dt * 2.0)
-
-  let minCadence = slot.spec.isAutocannonBelt ? 0.12 : 0.65
-  if !fc.gunReady || (now - fc.lastShotAt) < minCadence
-    wto_gate_log_deny(now, distXZ, measuredSpeed, WTO_DENY_NOT_READY, WTO_BLOCK_NONE, slot)
-    return
-  if !speedOk
-    wto_gate_log_deny(now, distXZ, measuredSpeed, WTO_DENY_SPEED, WTO_BLOCK_NONE, slot)
-    return
-  if distXZ > WTO_AI_FC_LONG_RANGE_M && (slot.perceive.goodLosSec < WTO_AI_FC_LONG_WINDOW_SEC || slot.perceive.visiblePointCount < 2)
-    wto_gate_log_deny(now, distXZ, measuredSpeed, WTO_DENY_LONG_WINDOW, WTO_BLOCK_NONE, slot)
-    return
-  if aimErrDeg > allowErrDeg
-    wto_gate_log_deny(now, distXZ, measuredSpeed, WTO_DENY_AIM_ERR, WTO_BLOCK_NONE, slot)
-    return
-  let reqHold = distXZ <= WTO_AI_FC_CLOSE_RANGE_M ? WTO_AI_FC_CLOSE_SETTLE_HOLD_SEC : WTO_AI_FC_SETTLE_HOLD_SEC
-  if fc.settleHoldSec < reqHold
-    wto_gate_log_deny(now, distXZ, measuredSpeed, WTO_DENY_SETTLE, WTO_BLOCK_NONE, slot)
-    return
-  if fireBudget <= 0
-    wto_gate_log_deny(now, distXZ, measuredSpeed, WTO_DENY_BUDGET, WTO_BLOCK_NONE, slot)
-    return
-  fireBudget--
-  var blk = WTO_BLOCK_NONE
-  let gateRes = wto_gate_check_all_primary_guns(world, unit, slot, muzzlePos, liveDir, aimPt, blk)
-  if gateRes != WTO_DENY_OK
-    wto_gate_log_deny(now, distXZ, measuredSpeed, gateRes, blk, slot)
-    return
-
   unit_single_shot(unit, int(WeaponTriggerGroups.TRIGGER_GROUP_PRIMARY))
   fc.lastShotAt = now
   fc.pendingShotConfirm = true
   fc.pendingShotAt = now
   fc.lastDenyReason = WTO_DENY_OK
   fc.lastDenyBlock = WTO_BLOCK_NONE
-  fc.shotErrSumDeg += aimErrDeg
-  fc.maxShotErrDeg = max(fc.maxShotErrDeg, aimErrDeg)
+  fc.shotErrSumDeg += fc.lastAimErrDeg
+  fc.maxShotErrDeg = max(fc.maxShotErrDeg, fc.lastAimErrDeg)
   if !slot.spec.isAutocannonBelt
     fc.settleHoldSec = 0.0
   if WTO_AI_DIAG_TELEMETRY
-    print("WTO_AI|SHOT|eid={uint(slot.eid)}|tgt={uint(slot.perceive.targetEid)}|dist={distXZ}|spd={measuredSpeed}|v0={fc.activeSpeedMps}|err={aimErrDeg}\n")
+    print("WTO_AI|SHOT|eid={uint(slot.eid)}|tgt={uint(slot.perceive.targetEid)}|dist={distXZ}|spd={measuredSpeed}|limit={speedLimit}|v0={fc.activeSpeedMps}|err={fc.lastAimErrDeg}\n")
+
+[never_inline]
+def public wto_fire_gate_try_shoot(world : WtoWorldSnap const&; var unit : Unit?;
+                                   now, distXZ : float; muzzlePos, aimPt, liveDir, wishDir : float3;
+                                   var slot : WtoBotSlot&; var fireBudget : int&)
+  assume fc = slot.fire
+  let aimErrDeg = acos(clamp(dot(liveDir, wishDir), -1.0, 1.0)) * WTO_RAD_TO_DEG
+  fc.lastAimErrDeg = aimErrDeg
+  let measuredSpeed = length(unit.vel)
+  let halting = slot.drive.routeBOwned && slot.tactics.state == WTO_STATE_SHORT_HALT
+  let speedLimit = halting ? WTO_AI_FC_STOP_SPEED_MAX_MPS : wto_fire_speed_limit_mps(distXZ, slot.spec.vMaxFwd)
+  let speedOk = measuredSpeed <= speedLimit
+  let close = distXZ <= WTO_AI_FC_CLOSE_RANGE_M
+  let allowErrDeg = clamp(atan2(WTO_AI_FC_CLOSE_HIT_RADIUS_M, max(distXZ, 6.0)) * WTO_RAD_TO_DEG, WTO_AI_FC_BASE_ALIGN_DEG, 2.4)
+  wto_gate_track_aim(now, liveDir - wishDir, slot.perceive.targetEid, aimErrDeg <= allowErrDeg && speedOk, close, fc)
+
+  let minCadence = slot.spec.isAutocannonBelt ? 0.12 : 0.65
+  let reqHold = close ? WTO_AI_FC_CLOSE_SETTLE_HOLD_SEC : WTO_AI_FC_SETTLE_HOLD_SEC
+  var deny = WTO_DENY_OK
+  if !fc.gunReady || (now - fc.lastShotAt) < minCadence
+    deny = WTO_DENY_NOT_READY
+  elif !speedOk
+    deny = WTO_DENY_SPEED
+  elif distXZ > WTO_AI_FC_LONG_RANGE_M && (slot.perceive.goodLosSec < WTO_AI_FC_LONG_WINDOW_SEC || slot.perceive.visiblePointCount < 2)
+    deny = WTO_DENY_LONG_WINDOW
+  elif aimErrDeg > allowErrDeg
+    deny = WTO_DENY_AIM_ERR
+  elif !fc.lastAligned || fc.settleHoldSec < reqHold
+    deny = WTO_DENY_SETTLE
+  elif fireBudget <= 0
+    deny = WTO_DENY_BUDGET
+  if deny != WTO_DENY_OK
+    wto_gate_log_deny(now, distXZ, measuredSpeed, speedLimit, deny, WTO_BLOCK_NONE, slot)
+    return
+  fireBudget--
+  var blk = WTO_BLOCK_NONE
+  let gateRes = wto_gate_check_all_primary_guns(world, unit, slot, muzzlePos, liveDir, aimPt, blk)
+  if gateRes != WTO_DENY_OK
+    wto_gate_log_deny(now, distXZ, measuredSpeed, speedLimit, gateRes, blk, slot)
+    return
+  wto_gate_request_primary_shot(unit, now, distXZ, measuredSpeed, speedLimit, slot)

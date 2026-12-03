@@ -54,7 +54,7 @@ function hasValidCrossFieldRules(effective: GroundAiTuningValues, patch: TuningP
   if (est.watchMaxSec < est.watchMinSec || est.velStableSpanSec <= est.velSampleMinSpanSec) return false;
   const fc = mergeSection(effective.fireControl, patch.fireControl);
   if (fc.midRangeM <= fc.closeRangeM || fc.longRangeM <= fc.midRangeM) return false;
-  return true;
+  return fc.pointBlankMaxSpeedKmh >= fc.closeRangeMaxSpeedKmh;
 }
 
 export function BotTuningPanel({ data, saving, onSave }: Props) {

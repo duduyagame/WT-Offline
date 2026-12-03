@@ -95,9 +95,10 @@ struct public WtoFireState
   curPitchDeg : float = 0.0
   prevPitchDeg : float = 0.0
   servoInit : bool = false
-  prevBarrelDir : float3 = float3(1.0, 0.0, 0.0)
-  prevBarrelAt : float = -100.0
-  barrelOmegaDegSec : float = 0.0
+  aimTargetEid : EntityId = INVALID_ENTITY_ID
+  prevAimOffset : float3 = float3(0.0, 0.0, 0.0)
+  prevAimAt : float = -100.0
+  aimDriftDegSec : float = 0.0
   settleHoldSec : float = 0.0
   lastAligned : bool = false
   lastAimErrDeg : float = 0.0

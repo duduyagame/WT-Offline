@@ -11,6 +11,7 @@ require %appGame.wtoai.wto_ai_config_common
 require %appGame.wtoai.wto_ai_math_common
 require %appGame.wtoai.wto_ai_order_common
 require %appGame.wtoai.wto_ai_combat_types_common
+require %appGame.wtoai.wto_ai_fire_speed_common
 require %appGame.wtoai.wto_ai_types_common
 require %appGame.wtoai.wto_ai_terrain_common
 require %appGame.wtoai.wto_ai_crowd_common
@@ -23,6 +24,7 @@ def private wto_sm_sync_engagement_counters(dt : float; var slot : WtoBotSlot&)
   assume p = slot.perceive
   if p.hasClearLos && !!p.targetEid && !p.targetIsAir && tac.engageTargetEid != p.targetEid
     tac.engageTargetEid = p.targetEid
+    tac.movingShotBlockedSince = -100.0
     tac.engageShotsNoEffect = 0
     tac.engageNoShotHalts = 0
     tac.engageTotalHaltSec = 0.0
@@ -61,6 +63,14 @@ def private wto_sm_handle_ridge(world : WtoWorldSnap const&; now : float;
   return false
 
 [never_inline]
+def private wto_sm_stop_range_allowed(distXZ : float; slot : WtoBotSlot const&) : bool
+  let maxStop = slot.order.valid ? slot.order.maxStopRangeM : WTO_AI_FC_MAX_RANGE_M
+  if distXZ > min(maxStop, WTO_AI_FC_MAX_RANGE_M)
+    return false
+  return (distXZ <= WTO_AI_FC_LONG_RANGE_M ||
+    (slot.perceive.goodLosSec >= WTO_AI_FC_LONG_WINDOW_SEC && slot.perceive.visiblePointCount >= 2))
+
+[never_inline]
 def private wto_sm_continue_short_halt(now : float; myPos : float3; hasGroundTgt : bool;
                                        distXZ : float; var slot : WtoBotSlot&) : bool
   assume tac = slot.tactics
@@ -71,12 +81,7 @@ def private wto_sm_continue_short_halt(now : float; myPos : float3; hasGroundTgt
       tac.engageShotsNoEffect += slot.fire.shotCount - tac.haltStartShots
       tac.haltStartShots = slot.fire.shotCount
     return false
-  if !hasGroundTgt || distXZ > WTO_AI_FC_MAX_RANGE_M
-    return false
-  let maxStop = slot.order.valid ? slot.order.maxStopRangeM : WTO_AI_FC_MAX_RANGE_M
-  if distXZ > maxStop
-    return false
-  if distXZ > WTO_AI_FC_LONG_RANGE_M && (slot.perceive.goodLosSec < WTO_AI_FC_LONG_WINDOW_SEC || slot.perceive.visiblePointCount < 2)
+  if !hasGroundTgt || !wto_sm_stop_range_allowed(distXZ, slot)
     return false
   if (now - tac.haltEnterAt) >= WTO_AI_SM_SHORT_HALT_MAX_SEC
     tac.engageNoShotHalts++
@@ -111,6 +116,18 @@ def private wto_sm_march_speed(slot : WtoBotSlot const&; distGoal : float) : flo
   return distGoal < 24.0 ? min(slot.spec.vMaxFwd * 0.55, 6.0) : (slot.spec.vMaxFwd * capScale)
 
 [never_inline]
+def private wto_sm_waited_for_moving_shot(now : float; aimReady : bool; var slot : WtoBotSlot&) : bool
+  assume tac = slot.tactics
+  let deny = slot.fire.lastDenyReason
+  let blocked = deny == WTO_DENY_SPEED || deny == WTO_DENY_AIM_ERR || deny == WTO_DENY_SETTLE
+  if tac.state != WTO_STATE_RUN_AND_GUN || !aimReady || !blocked
+    tac.movingShotBlockedSince = -100.0
+    return false
+  if tac.movingShotBlockedSince < tac.stateEnteredAt
+    tac.movingShotBlockedSince = now
+  return now - tac.movingShotBlockedSince >= WTO_AI_SM_MOVING_SHOT_WAIT_SEC
+
+[never_inline]
 def private wto_sm_handle_combat(world : WtoWorldSnap const&; now : float;
                                  myPos, hullFwd, threatPos, baseGoal : float3;
                                  distXZ, distGoal : float; var slot : WtoBotSlot&) : bool
@@ -119,23 +136,20 @@ def private wto_sm_handle_combat(world : WtoWorldSnap const&; now : float;
   let marchSpd = wto_sm_march_speed(slot, distGoal)
   if fc.reloading
     return wto_sm_start_reload_action(world, now, myPos, hullFwd, threatPos, baseGoal, distXZ, distGoal, slot)
-  if distXZ <= WTO_AI_FC_CLOSE_RANGE_M
-    let closeSpd = slot.spec.hasVertStab ? (slot.spec.vMaxFwd * 0.92) : min(slot.spec.vMaxFwd * 0.65, WTO_AI_FC_MID_SLOW_MAX_MPS)
-    wto_sm_set_state(now, WTO_STATE_RUN_AND_GUN, baseGoal, max(2.5, closeSpd), "close_run_gun", distXZ, slot)
-    return true
+  let close = distXZ <= WTO_AI_FC_CLOSE_RANGE_M
   let urgentPush = slot.order.urgency == WTO_URGENCY_HIGH || distGoal > 130.0
-  if distXZ <= WTO_AI_FC_MID_RANGE_M && urgentPush
-    let slowCap = min(slot.spec.vMaxFwd * WTO_AI_FC_MID_SLOW_RATIO, WTO_AI_FC_MID_SLOW_MAX_MPS)
-    wto_sm_set_state(now, WTO_STATE_RUN_AND_GUN, baseGoal, max(2.2, slowCap), "mid_slow_fire", distXZ, slot)
+  let canHalt = now >= tac.shortHaltCooldownUntil && !tac.repositionActive && wto_sm_stop_range_allowed(distXZ, slot)
+  let aimReady = (fc.gunReady && fc.aimTargetEid == slot.perceive.targetEid &&
+    (fc.lastAimErrDeg <= WTO_AI_SM_PREAIM_DEG || slot.spec.isLimitedTraverse))
+  if marchSpd > 0.0 && (close || (distXZ <= WTO_AI_FC_MID_RANGE_M && urgentPush))
+    if wto_sm_waited_for_moving_shot(now, aimReady, slot) && canHalt
+      wto_sm_set_state(now, WTO_STATE_SHORT_HALT, myPos, 0.0, "moving_shot_halt", distXZ, slot)
+    else
+      let speed = min(marchSpd, wto_fire_speed_limit_mps(distXZ, slot.spec.vMaxFwd))
+      wto_sm_set_state(now, WTO_STATE_RUN_AND_GUN, baseGoal, speed, close ? "close_run_gun" : "mid_slow_fire", distXZ, slot)
     return true
-  let maxStop = slot.order.valid ? slot.order.maxStopRangeM : WTO_AI_FC_MAX_RANGE_M
-  if distXZ > maxStop || distXZ > WTO_AI_FC_MAX_RANGE_M || tac.repositionActive
+  if !canHalt
     return false
-  if distXZ > WTO_AI_FC_LONG_RANGE_M && (slot.perceive.goodLosSec < WTO_AI_FC_LONG_WINDOW_SEC || slot.perceive.visiblePointCount < 2)
-    return false
-  if now < tac.shortHaltCooldownUntil
-    return false
-  let aimReady = fc.gunReady && (fc.lastAimErrDeg <= WTO_AI_SM_PREAIM_DEG || slot.spec.isLimitedTraverse)
   if !aimReady
     wto_sm_set_state(now, WTO_STATE_PREAIM, baseGoal, marchSpd, "preaim_move", distXZ, slot)
     return true

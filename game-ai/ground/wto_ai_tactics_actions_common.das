@@ -27,6 +27,7 @@ def public wto_sm_set_state(now : float; newState : int; goalPos : float3; speed
     if newState == WTO_STATE_SHORT_HALT
       tac.haltEnterAt = now
       tac.haltStartShots = slot.fire.shotCount
+      slot.nextNavAt = now
   tac.moveGoal = goalPos
   tac.desiredSpeedMps = speedMps
 

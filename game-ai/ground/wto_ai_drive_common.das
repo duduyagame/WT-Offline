@@ -121,7 +121,7 @@ def private wto_compute_reverse_axes(cmd : WtoDriveCmd const&; spec : WtoVehicle
 
 [never_inline]
 def private wto_compute_cruise_axes(cmd : WtoDriveCmd const&; spec : WtoVehicleSpec const&;
-                                    fwd, left : float3; vFwd, omega : float;
+                                    fwd, left : float3; speedMps, omega : float; firingOnMove : bool;
                                     var outThr, outStr, outBrk : float&)
   let wish = wto_xz_normalize(cmd.desiredDir, fwd)
   let yawErr = atan2(dot(wish, left), dot(wish, fwd))
@@ -133,7 +133,12 @@ def private wto_compute_cruise_axes(cmd : WtoDriveCmd const&; spec : WtoVehicleS
     vLimit = min(vLimit, sqrt(WTO_AI_NAV_CORNER_BRAKE_ACCEL * radiusEst))
   if cmd.frontClearM < 12.0
     vLimit = min(vLimit, max(2.2, (cmd.frontClearM - 2.0) * 0.75))
-  let vErr = vLimit - vFwd
+  let vErr = vLimit - speedMps
+  if firingOnMove
+    let response = vErr / WTO_AI_NAV_MOVING_FIRE_SPEED_RAMP_MPS
+    outThr = clamp(response, 0.0, 1.0)
+    outBrk = clamp(-response, 0.0, 1.0)
+    return
   if vErr < -1.5
     outThr = 0.0
     outBrk = clamp((-vErr - 1.2) * 0.35, 0.2, 1.0)
@@ -177,6 +182,32 @@ def private wto_ensure_phys_owner(gm : IGroundModel const?; var actor : VehicleP
   return st.routeBOwned
 
 [never_inline]
+def private wto_apply_drive_cmd(var actor : VehiclePhysActor&; fwd, left, velocity : float3;
+                                 var slot : WtoBotSlot&)
+  assume st = slot.drive
+  assume cmd = slot.driveCmd
+  let vFwd = st.lastVFwd
+  var thr = 0.0
+  var str = 0.0
+  var brk = 0.0
+  var hand = 0.0
+  if cmd.mode == WTO_DRIVE_HALT || cmd.speedMps <= 0.05
+    thr = abs(vFwd) > 0.35 ? (vFwd > 0.0 ? -1.0 : 1.0) : 0.0
+    brk = 1.0
+    hand = abs(vFwd) > 0.35 ? 0.0 : 1.0
+  elif cmd.mode == WTO_DRIVE_PIVOT
+    wto_compute_pivot_axes(cmd, slot.spec, fwd, left, vFwd, st.omegaYawRad, thr, str, brk)
+  elif cmd.mode == WTO_DRIVE_REVERSE
+    wto_compute_reverse_axes(cmd, slot.spec, fwd, left, vFwd, st.omegaYawRad, thr, str, brk, hand)
+  else
+    let firingOnMove = slot.tactics.state == WTO_STATE_RUN_AND_GUN
+    let speed = firingOnMove ? length(velocity) : vFwd
+    wto_compute_cruise_axes(cmd, slot.spec, fwd, left, speed, st.omegaYawRad, firingOnMove, thr, str, brk)
+  st.prevThr = thr
+  st.prevStr = str
+  wto_set_phys_axes(actor, thr, str, brk, hand)
+
+[never_inline]
 def public wto_drive_step_phys(var unit : Unit?; unitMissionName : string;
                                gm : IGroundModel const?; var actor : VehiclePhysActor&;
                                dt, now : float; var slot : WtoBotSlot&)
@@ -204,31 +235,12 @@ def public wto_drive_step_phys(var unit : Unit?; unitMissionName : string;
   slot.drive.failLogged = false
   vehicle_actor_set_allow_move_control(actor, true)
   assume st = slot.drive
-  assume cmd = slot.driveCmd
   let fwd = wto_xz_normalize(unit.unitTm[0], float3(1.0, 0.0, 0.0))
   let left = float3(-fwd.z, 0.0, fwd.x)
   let curYaw = atan2(fwd.z, fwd.x)
-  let vFwd = dot(vehicle_phys_getCurrentStateVelocity(actor.phys), fwd)
-  st.lastVFwd = vFwd
+  st.lastVFwd = dot(vehicle_phys_getCurrentStateVelocity(actor.phys), fwd)
   let age = now - st.prevYawAt
   st.omegaYawRad = (age > 1.0e-4 && age <= 0.25) ? lerp(clamp(wto_wrap_rad(curYaw - st.prevYaw) / age, -3.0, 3.0), st.omegaYawRad, 0.6) : 0.0
   st.prevYaw = curYaw
   st.prevYawAt = now
-
-  var thr = 0.0
-  var str = 0.0
-  var brk = 0.0
-  var hand = 0.0
-  if !cmd.valid || cmd.mode == WTO_DRIVE_HALT || cmd.speedMps <= 0.05
-    thr = abs(vFwd) > 0.35 ? (vFwd > 0.0 ? -1.0 : 1.0) : 0.0
-    brk = 1.0
-    hand = abs(vFwd) > 0.35 ? 0.0 : 1.0
-  elif cmd.mode == WTO_DRIVE_PIVOT
-    wto_compute_pivot_axes(cmd, slot.spec, fwd, left, vFwd, st.omegaYawRad, thr, str, brk)
-  elif cmd.mode == WTO_DRIVE_REVERSE
-    wto_compute_reverse_axes(cmd, slot.spec, fwd, left, vFwd, st.omegaYawRad, thr, str, brk, hand)
-  else
-    wto_compute_cruise_axes(cmd, slot.spec, fwd, left, vFwd, st.omegaYawRad, thr, str, brk)
-  st.prevThr = thr
-  st.prevStr = str
-  wto_set_phys_axes(actor, thr, str, brk, hand)
+  wto_apply_drive_cmd(actor, fwd, left, unit.vel, slot)

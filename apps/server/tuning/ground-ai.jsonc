@@ -102,6 +102,8 @@
     "deadEchoSec": 1.2,
     "controlTimeoutSec": 1.0,
     "cornerBrakeAccel": 1.75,
+    // Speed error at which the moving-fire controller applies full throttle or braking.
+    "movingFireSpeedRampMps": 1.0,
     "pivotAngleDeg": 75.0,
     "stuckWindowSec": 3.6,
     "stuckMinMoveM": 2.0,
@@ -126,6 +128,8 @@
   // Per-bot hull state machine timings and thresholds (offline values).
   "stateMachine": {
     "preaimAngleDeg": 8.0,
+    // Time a ready gun can be held up by speed or aim before attempting a short halt.
+    "movingShotWaitSec": 1.0,
     "shortHaltMaxSec": 3.0,
     "shortHaltCooldownSec": 4.0,
     "turnLaunchSpeedMps": 2.1,
@@ -174,10 +178,14 @@
     "longRangeM": 800.0,
     "midSlowSpeedRatio": 0.45,
     "midSlowMaxMps": 5.5,
+    // Moving-fire speed rises from the mid-range limit through the close-range boundary to point blank.
+    "closeRangeMaxSpeedKmh": 30.0,
+    "pointBlankMaxSpeedKmh": 35.0,
     "stopSpeedMaxMps": 0.45,
     "longRangeWindowSec": 4.0,
     "baseAlignDeg": 0.42,
     "closeHitRadiusM": 0.85,
+    // Outside close range, the rate at which barrel alignment drifts relative to the aim direction.
     "barrelSettleDegSec": 1.8,
     "closeSettleHoldSec": 0.08,
     "settleHoldSec": 0.20,

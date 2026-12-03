@@ -91,6 +91,7 @@ const GroundAiNavigationSchema = z.object({
   deadEchoSec: z.number().min(0.3).max(10),
   controlTimeoutSec: z.number().min(0.3).max(10),
   cornerBrakeAccel: z.number().min(0.5).max(8),
+  movingFireSpeedRampMps: z.number().min(0.2).max(5),
   pivotAngleDeg: z.number().min(25).max(150),
   stuckWindowSec: z.number().min(1).max(15),
   stuckMinMoveM: z.number().min(0.5).max(10),
@@ -113,6 +114,7 @@ const GroundAiPerceptionSchema = z.object({
 
 const GroundAiStateMachineSchema = z.object({
   preaimAngleDeg: z.number().min(1).max(30),
+  movingShotWaitSec: z.number().min(0.25).max(5),
   shortHaltMaxSec: z.number().min(0.5).max(12),
   shortHaltCooldownSec: z.number().min(0.5).max(20),
   turnLaunchSpeedMps: z.number().min(0.5).max(6),
@@ -160,6 +162,8 @@ const GroundAiFireControlSchema = z.object({
   longRangeM: z.number().min(300).max(1500),
   midSlowSpeedRatio: z.number().min(0.1).max(1),
   midSlowMaxMps: z.number().min(1).max(15),
+  closeRangeMaxSpeedKmh: z.number().min(3.6).max(100),
+  pointBlankMaxSpeedKmh: z.number().min(3.6).max(100),
   stopSpeedMaxMps: z.number().min(0.1).max(2),
   longRangeWindowSec: z.number().min(1).max(15),
   baseAlignDeg: z.number().min(0.1).max(3),

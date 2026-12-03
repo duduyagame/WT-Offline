@@ -169,6 +169,7 @@ struct public WtoTacticsState
   stateEnteredAt : float = -100.0
   moveGoal : float3 = float3(0.0, 0.0, 0.0)
   desiredSpeedMps : float = 10.0
+  movingShotBlockedSince : float = -100.0
   haltEnterAt : float = -100.0
   haltStartShots : int = 0
   shortHaltCooldownUntil : float = -100.0

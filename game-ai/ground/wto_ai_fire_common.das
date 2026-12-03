@@ -197,7 +197,7 @@ def private wto_sample_turret_muzzle(unit : Unit const?; turretNo : int;
   return false
 
 [never_inline]
-def private wto_drive_turret_and_sample_barrel(var unit : Unit?; dt, now : float;
+def private wto_drive_turret_and_sample_barrel(var unit : Unit?; dt : float;
                                                wishYawDeg, wishPitchDeg : float;
                                                var slot : WtoBotSlot&;
                                                var outMuzzlePos, outLiveDir : float3&)
@@ -235,14 +235,13 @@ def private wto_drive_turret_and_sample_barrel(var unit : Unit?; dt, now : float
   updateWeaponAnims(*unit.weap, dtStep, 1.0, uPos)
   if !wto_sample_turret_muzzle(unit, fc.turretNo, outMuzzlePos, outLiveDir)
     outLiveDir = wto_hull_deg_to_world(fc.curYawDeg, fc.curPitchDeg, unit.unitTm[0], unit.unitTm[1], unit.unitTm[2])
-  let bAge = now - fc.prevBarrelAt
-  if bAge > 1.0e-4 && bAge <= 0.25
-    let stepDeg = acos(clamp(dot(outLiveDir, fc.prevBarrelDir), -1.0, 1.0)) * WTO_RAD_TO_DEG
-    fc.barrelOmegaDegSec = lerp(stepDeg / bAge, fc.barrelOmegaDegSec, 0.45)
-  else
-    fc.barrelOmegaDegSec = 0.0
-  fc.prevBarrelDir = outLiveDir
-  fc.prevBarrelAt = now
+
+def private wto_clear_aim_tracking(var fc : WtoFireState&)
+  fc.aimTargetEid = INVALID_ENTITY_ID
+  fc.aimDriftDegSec = 0.0
+  fc.settleHoldSec = 0.0
+  fc.lastAligned = false
+  fc.lastDenyReason = WTO_DENY_NO_TARGET
 
 [never_inline]
 def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
@@ -251,6 +250,7 @@ def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
     return
   // SPAA vs aircraft only delegates to stock air-target fire control (never ground targets).
   if slot.tactics.spaaYieldAir
+    wto_clear_aim_tracking(slot.fire)
     var gm = as_gm(unit)
     if gm != null
       *gm |> set_check_visibility_target(true)
@@ -287,10 +287,9 @@ def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
   var wishYaw = 0.0
   var wishPitch = 0.0
   wto_world_to_hull_deg(wishWorldDir, hFwd, unit.unitTm[1], unit.unitTm[2], wishYaw, wishPitch)
-  wto_drive_turret_and_sample_barrel(unit, dt, now, wishYaw, wishPitch, slot, muzzlePos, liveBarrelDir)
+  wto_drive_turret_and_sample_barrel(unit, dt, wishYaw, wishPitch, slot, muzzlePos, liveBarrelDir)
   if !engageValid || distToTgt > WTO_AI_FC_MAX_RANGE_M
-    slot.fire.settleHoldSec = 0.0
-    slot.fire.lastAligned = false
+    wto_clear_aim_tracking(slot.fire)
     return
   let distXZ = sqrt(wto_xz_dist_sq(unit.pos, slot.perceive.knownPos))
-  wto_fire_gate_try_shoot(world, unit, now, dt, distXZ, muzzlePos, aimPt, liveBarrelDir, wishWorldDir, slot, fireBudget)
+  wto_fire_gate_try_shoot(world, unit, now, distXZ, muzzlePos, aimPt, liveBarrelDir, wishWorldDir, slot, fireBudget)
