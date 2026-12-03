@@ -22,7 +22,7 @@
 
 typedef void (__fastcall *MissionActionFn)(const char *name, const void *blk);
 typedef uint8_t *(__fastcall *AsGroundModelFn)(uint8_t *unit);
-typedef void (__fastcall *SetBehTreeFn)(uint8_t *unit, const char *tree_name, uint8_t force);
+typedef uint8_t (__fastcall *DriveToPosUpdateFn)(void *node, void *agent, float dt);
 
 typedef struct GroundAiDriveControl {
     uint8_t *unit;
@@ -31,7 +31,7 @@ typedef struct GroundAiDriveControl {
 } GroundAiDriveControl;
 
 static MissionActionFn orig_mission_action;
-static SetBehTreeFn orig_set_beh_tree;
+static DriveToPosUpdateFn orig_drive_to_pos_update;
 static AsGroundModelFn as_ground_model;
 
 static volatile LONG g_script_owns_movement;
@@ -116,17 +116,13 @@ static int read_uint(const void *blk, const char *key, uint32_t *out)
     return 1;
 }
 
-static void __fastcall hook_set_beh_tree(uint8_t *unit, const char *tree_name, uint8_t force)
+static uint8_t __fastcall hook_drive_to_pos_update(void *node, void *agent, float dt)
 {
-    if (local_mp_is_host() && InterlockedCompareExchange(&g_script_owns_movement, 0, 0) &&
-        tree_name != NULL && strcmp(tree_name, "tankBot") == 0 && unit != NULL) {
-        uint8_t *move_system = get_move_system(unit);
-        if (move_system != NULL)
-            move_system[g_lmp.ground_ai_move_inactive] = 1;
-        log_line("local_mp: suppressed stock tankBot for unit=%p (custom ground AI loaded)", (void *)unit);
-        return;
-    }
-    orig_set_beh_tree(unit, tree_name, force);
+    /* Keep the BehTree object initialized on the unit so vehicle physics steps normally,
+     * but short-circuit stock driveToPos to ER_SUCCESS (1) whenever our AI script is active. */
+    if (local_mp_is_host() && InterlockedCompareExchange(&g_script_owns_movement, 0, 0))
+        return 1;
+    return orig_drive_to_pos_update(node, agent, dt);
 }
 
 static void __fastcall hook_mission_action(const char *name, const void *blk)
@@ -192,7 +188,7 @@ int install_local_mp_ground_ai_hooks(void)
 {
     LocalMpHookSpec hooks[] = {
         { "das_call_mission_action", g_lmp.ground_ai_mission_action, (void *)&hook_mission_action, (void **)&orig_mission_action },
-        { "unit_set_beh_tree", g_lmp.ground_ai_set_beh_tree, (void *)&hook_set_beh_tree, (void **)&orig_set_beh_tree },
+        { "drive_to_pos_update", g_lmp.ground_ai_drive_to_pos_update, (void *)&hook_drive_to_pos_update, (void **)&orig_drive_to_pos_update },
     };
 
     as_ground_model = (AsGroundModelFn)g_lmp.ground_ai_as_ground_model;
