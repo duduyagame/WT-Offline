@@ -1,0 +1,94 @@
+// Ground battle AI modular configuration.
+// Shipped defaults keep takeover layers off; per-client overrides live in <dataDir>/tuning/ground-ai.jsonc
+// and compile into game/wtoai/wto_ai_config_common.das when building the game copy.
+{
+  "enabled": true,
+
+  "layers": {
+    "macro": false,
+    "tactics": false,
+    "navigation": false,
+    "fireControl": false
+  },
+
+  "cadence": {
+    "maxBots": 64,
+    "macroTickSec": 0.5,
+    "tacticsTickSec": 0.25,
+    "navTickSec": 0.2
+  },
+
+  "macro": {
+    "openingSplitSec": 40.0,
+    "capMaxInsiders": 2,
+    "recaptureMinBots": 2,
+    "recaptureMaxBots": 4,
+    "capStickyBonusM": 165.0,
+    "deathZoneRadiusM": 55.0,
+    "deathZoneTtlSec": 60.0,
+    "deathZoneMinKills": 3,
+    "spaaRearOffsetM": 185.0,
+    "spaaRelocateSec": 28.0,
+    "enemySpawnAvoidM": 180.0
+  },
+
+  "crowd": {
+    "personalSpaceM": 14.0,
+    "clusterRadiusM": 28.0,
+    "clusterMaxAllies": 2,
+    "disperseStepM": 24.0,
+    "disperseHoldSec": 4.2
+  },
+
+  "terrain": {
+    "maxClimbSlopeDeg": 25.0,
+    "maxDropSlopeDeg": 20.0,
+    "maxWaterDepthM": 0.6,
+    "collisionMarginM": 0.3,
+    "crestLookaheadM": 28.0,
+    "ridgeMaxDwellSec": 10.0,
+    "ridgeMaxShots": 2
+  },
+
+  "navigation": {
+    "driveMode": "vehicle_phys",
+    "maxPhysBots": 64,
+    "steerSign": 1.0,
+    "deadEchoSec": 1.2,
+    "cornerBrakeAccel": 1.75,
+    "pivotAngleDeg": 75.0,
+    "stuckWindowSec": 3.6,
+    "stuckMinMoveM": 2.0,
+    "unstickReverseSec": 3.0,
+    "tacticalReverseDistM": 34.0,
+    "tacticalReverseMaxSec": 9.5
+  },
+
+  "tactics": {
+    "visionRangeM": 1250.0,
+    "visionFovDeg": 115.0,
+    "peripheralRangeM": 230.0,
+    "engineAudioRangeM": 65.0,
+    "shotAudioRangeM": 380.0,
+    "radioShareRangeM": 450.0,
+    "memoryTtlSec": 12.0,
+    "targetStickinessSec": 4.5,
+    "peekCooldownSec": 6.0
+  },
+
+  "fireControl": {
+    "maxEngageRangeM": 1350.0,
+    "baseAlignDeg": 0.42,
+    "closeHitRadiusM": 0.85,
+    "barrelSettleDegSec": 1.8,
+    "settleHoldSec": 0.2,
+    "unstabilizedStopSpeedMps": 0.45,
+    "stabilizedCreepSpeedMps": 5.5,
+    "friendlyCorridorM": 3.2
+  },
+
+  "diagnostics": {
+    "telemetry": false,
+    "telemetryIntervalSec": 5.0
+  }
+}

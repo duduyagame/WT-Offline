@@ -1,0 +1,200 @@
+/**
+ * Ground AI configuration contract shared between `@wto/server` tuning and `@wto/patcher`
+ * build-time daScript constant compilation (`game/wtoai/wto_ai_config_common.das`).
+ */
+
+export interface GroundAiConfig {
+  readonly enabled: boolean;
+  readonly layers: {
+    readonly macro: boolean;
+    readonly tactics: boolean;
+    readonly navigation: boolean;
+    readonly fireControl: boolean;
+  };
+  readonly cadence: {
+    readonly maxBots: number;
+    readonly macroTickSec: number;
+    readonly tacticsTickSec: number;
+    readonly navTickSec: number;
+  };
+  readonly macro: {
+    readonly openingSplitSec: number;
+    readonly capMaxInsiders: number;
+    readonly recaptureMinBots: number;
+    readonly recaptureMaxBots: number;
+    readonly capStickyBonusM: number;
+    readonly deathZoneRadiusM: number;
+    readonly deathZoneTtlSec: number;
+    readonly deathZoneMinKills: number;
+    readonly spaaRearOffsetM: number;
+    readonly spaaRelocateSec: number;
+    readonly enemySpawnAvoidM: number;
+  };
+  readonly crowd: {
+    readonly personalSpaceM: number;
+    readonly clusterRadiusM: number;
+    readonly clusterMaxAllies: number;
+    readonly disperseStepM: number;
+    readonly disperseHoldSec: number;
+  };
+  readonly terrain: {
+    readonly maxClimbSlopeDeg: number;
+    readonly maxDropSlopeDeg: number;
+    readonly maxWaterDepthM: number;
+    readonly collisionMarginM: number;
+    readonly crestLookaheadM: number;
+    readonly ridgeMaxDwellSec: number;
+    readonly ridgeMaxShots: number;
+  };
+  readonly navigation: {
+    readonly driveMode: string;
+    readonly maxPhysBots: number;
+    readonly steerSign: number;
+    readonly deadEchoSec: number;
+    readonly cornerBrakeAccel: number;
+    readonly pivotAngleDeg: number;
+    readonly stuckWindowSec: number;
+    readonly stuckMinMoveM: number;
+    readonly unstickReverseSec: number;
+    readonly tacticalReverseDistM: number;
+    readonly tacticalReverseMaxSec: number;
+  };
+  readonly tactics: {
+    readonly visionRangeM: number;
+    readonly visionFovDeg: number;
+    readonly peripheralRangeM: number;
+    readonly engineAudioRangeM: number;
+    readonly shotAudioRangeM: number;
+    readonly radioShareRangeM: number;
+    readonly memoryTtlSec: number;
+    readonly targetStickinessSec: number;
+    readonly peekCooldownSec: number;
+  };
+  readonly fireControl: {
+    readonly maxEngageRangeM: number;
+    readonly baseAlignDeg: number;
+    readonly closeHitRadiusM: number;
+    readonly barrelSettleDegSec: number;
+    readonly settleHoldSec: number;
+    readonly unstabilizedStopSpeedMps: number;
+    readonly stabilizedCreepSpeedMps: number;
+    readonly friendlyCorridorM: number;
+  };
+  readonly diagnostics: {
+    readonly telemetry: boolean;
+    readonly telemetryIntervalSec: number;
+  };
+}
+
+export function isGroundAiActive(config: GroundAiConfig | undefined): boolean {
+  if (!config || !config.enabled) return false;
+  const { macro, tactics, navigation, fireControl } = config.layers;
+  return macro || tactics || navigation || fireControl;
+}
+
+type DasEntry = readonly [name: string, kind: 'bool' | 'int' | 'float' | 'string', value: boolean | number | string];
+
+export function compileGroundAiConfigDas(config: GroundAiConfig): string {
+  const entries = collectConfigEntries(config);
+  const lines = [
+    '// Auto-generated from tuning/ground-ai.jsonc during game copy build. Do not edit by hand.',
+    'options indenting = 2',
+    'options no_global_heap = true',
+    'module wto_ai_config_common shared',
+    '',
+  ];
+  for (const [name, kind, value] of entries) {
+    lines.push(`let public ${name} : ${kind} = ${formatDasLiteral(name, kind, value)}`);
+  }
+  lines.push('');
+  return lines.join('\n');
+}
+
+function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
+  return [
+    ['WTO_AI_ENABLED', 'bool', c.enabled],
+    ['WTO_AI_LAYER_MACRO', 'bool', c.layers.macro],
+    ['WTO_AI_LAYER_TACTICS', 'bool', c.layers.tactics],
+    ['WTO_AI_LAYER_NAVIGATION', 'bool', c.layers.navigation],
+    ['WTO_AI_LAYER_FIRE_CONTROL', 'bool', c.layers.fireControl],
+    ['WTO_AI_MAX_TRACKED_BOTS', 'int', c.cadence.maxBots],
+    ['WTO_AI_MACRO_TICK_SEC', 'float', c.cadence.macroTickSec],
+    ['WTO_AI_TACTICS_TICK_SEC', 'float', c.cadence.tacticsTickSec],
+    ['WTO_AI_NAV_TICK_SEC', 'float', c.cadence.navTickSec],
+    ['WTO_AI_MACRO_OPENING_SPLIT_SEC', 'float', c.macro.openingSplitSec],
+    ['WTO_AI_MACRO_CAP_MAX_INSIDERS', 'int', c.macro.capMaxInsiders],
+    ['WTO_AI_MACRO_RECAP_MIN_BOTS', 'int', c.macro.recaptureMinBots],
+    ['WTO_AI_MACRO_RECAP_MAX_BOTS', 'int', c.macro.recaptureMaxBots],
+    ['WTO_AI_MACRO_CAP_STICKY_BONUS_M', 'float', c.macro.capStickyBonusM],
+    ['WTO_AI_MACRO_DEATH_ZONE_RAD_M', 'float', c.macro.deathZoneRadiusM],
+    ['WTO_AI_MACRO_DEATH_ZONE_TTL_SEC', 'float', c.macro.deathZoneTtlSec],
+    ['WTO_AI_MACRO_DEATH_ZONE_MIN_KILLS', 'int', c.macro.deathZoneMinKills],
+    ['WTO_AI_MACRO_SPAA_REAR_OFFSET_M', 'float', c.macro.spaaRearOffsetM],
+    ['WTO_AI_MACRO_SPAA_RELOCATE_SEC', 'float', c.macro.spaaRelocateSec],
+    ['WTO_AI_MACRO_ENEMY_SPAWN_AVOID_M', 'float', c.macro.enemySpawnAvoidM],
+    ['WTO_AI_CROWD_PERSONAL_SPACE_M', 'float', c.crowd.personalSpaceM],
+    ['WTO_AI_CROWD_CLUSTER_RADIUS_M', 'float', c.crowd.clusterRadiusM],
+    ['WTO_AI_CROWD_CLUSTER_MAX_ALLIES', 'int', c.crowd.clusterMaxAllies],
+    ['WTO_AI_CROWD_DISPERSE_STEP_M', 'float', c.crowd.disperseStepM],
+    ['WTO_AI_CROWD_DISPERSE_HOLD_SEC', 'float', c.crowd.disperseHoldSec],
+    ['WTO_AI_TERRAIN_MAX_CLIMB_DEG', 'float', c.terrain.maxClimbSlopeDeg],
+    ['WTO_AI_TERRAIN_MAX_DROP_DEG', 'float', c.terrain.maxDropSlopeDeg],
+    ['WTO_AI_TERRAIN_MAX_WATER_M', 'float', c.terrain.maxWaterDepthM],
+    ['WTO_AI_TERRAIN_MARGIN_M', 'float', c.terrain.collisionMarginM],
+    ['WTO_AI_TERRAIN_CREST_LOOKAHEAD_M', 'float', c.terrain.crestLookaheadM],
+    ['WTO_AI_TERRAIN_RIDGE_MAX_DWELL_SEC', 'float', c.terrain.ridgeMaxDwellSec],
+    ['WTO_AI_TERRAIN_RIDGE_MAX_SHOTS', 'int', c.terrain.ridgeMaxShots],
+    ['WTO_AI_NAV_DRIVE_MODE', 'string', c.navigation.driveMode],
+    ['WTO_AI_NAV_MAX_PHYS_BOTS', 'int', c.navigation.maxPhysBots],
+    ['WTO_AI_NAV_STEER_SIGN', 'float', c.navigation.steerSign],
+    ['WTO_AI_NAV_DEAD_ECHO_SEC', 'float', c.navigation.deadEchoSec],
+    ['WTO_AI_NAV_CORNER_BRAKE_ACCEL', 'float', c.navigation.cornerBrakeAccel],
+    ['WTO_AI_NAV_PIVOT_ANGLE_DEG', 'float', c.navigation.pivotAngleDeg],
+    ['WTO_AI_NAV_STUCK_WINDOW_SEC', 'float', c.navigation.stuckWindowSec],
+    ['WTO_AI_NAV_STUCK_MIN_MOVE_M', 'float', c.navigation.stuckMinMoveM],
+    ['WTO_AI_NAV_UNSTICK_REV_SEC', 'float', c.navigation.unstickReverseSec],
+    ['WTO_AI_NAV_TAC_REV_DIST_M', 'float', c.navigation.tacticalReverseDistM],
+    ['WTO_AI_NAV_TAC_REV_MAX_SEC', 'float', c.navigation.tacticalReverseMaxSec],
+    ['WTO_AI_TACTICS_VISION_RANGE_M', 'float', c.tactics.visionRangeM],
+    ['WTO_AI_TACTICS_VISION_FOV_DEG', 'float', c.tactics.visionFovDeg],
+    ['WTO_AI_TACTICS_PERIPHERAL_RANGE_M', 'float', c.tactics.peripheralRangeM],
+    ['WTO_AI_TACTICS_ENGINE_AUDIO_M', 'float', c.tactics.engineAudioRangeM],
+    ['WTO_AI_TACTICS_SHOT_AUDIO_M', 'float', c.tactics.shotAudioRangeM],
+    ['WTO_AI_TACTICS_RADIO_SHARE_M', 'float', c.tactics.radioShareRangeM],
+    ['WTO_AI_TACTICS_MEMORY_TTL_SEC', 'float', c.tactics.memoryTtlSec],
+    ['WTO_AI_TACTICS_STICKY_SEC', 'float', c.tactics.targetStickinessSec],
+    ['WTO_AI_TACTICS_PEEK_COOLDOWN_SEC', 'float', c.tactics.peekCooldownSec],
+    ['WTO_AI_FC_MAX_RANGE_M', 'float', c.fireControl.maxEngageRangeM],
+    ['WTO_AI_FC_BASE_ALIGN_DEG', 'float', c.fireControl.baseAlignDeg],
+    ['WTO_AI_FC_CLOSE_HIT_RADIUS_M', 'float', c.fireControl.closeHitRadiusM],
+    ['WTO_AI_FC_BARREL_SETTLE_DEG_SEC', 'float', c.fireControl.barrelSettleDegSec],
+    ['WTO_AI_FC_SETTLE_HOLD_SEC', 'float', c.fireControl.settleHoldSec],
+    ['WTO_AI_FC_UNSTAB_STOP_MPS', 'float', c.fireControl.unstabilizedStopSpeedMps],
+    ['WTO_AI_FC_STAB_CREEP_MPS', 'float', c.fireControl.stabilizedCreepSpeedMps],
+    ['WTO_AI_FC_FRIENDLY_CORRIDOR_M', 'float', c.fireControl.friendlyCorridorM],
+    ['WTO_AI_DIAG_TELEMETRY', 'bool', c.diagnostics.telemetry],
+    ['WTO_AI_DIAG_INTERVAL_SEC', 'float', c.diagnostics.telemetryIntervalSec],
+  ];
+}
+
+function formatDasLiteral(name: string, kind: 'bool' | 'int' | 'float' | 'string', value: boolean | number | string): string {
+  if (kind === 'bool') {
+    if (typeof value !== 'boolean') throw new Error(`ground AI config ${name} must be boolean`);
+    return value ? 'true' : 'false';
+  }
+  if (kind === 'int') {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < -2147483648 || value > 2147483647) {
+      throw new Error(`ground AI config ${name} must be a 32-bit integer`);
+    }
+    return String(value);
+  }
+  if (kind === 'float') {
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`ground AI config ${name} must be finite`);
+    const text = String(value);
+    return text.includes('.') || text.includes('e') || text.includes('E') ? text : `${text}.0`;
+  }
+  if (typeof value !== 'string' || /[\r\n\0]/.test(value)) {
+    throw new Error(`ground AI config ${name} must be a single-line string`);
+  }
+  return `"${value.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"`;
+}
