@@ -23,11 +23,11 @@
   // "stock" mode, where every vehicle keeps the stock weight of 1.
   "lineupWeights": {
     "spaa": 0.12,
-    "lightTank": 0.45,
+    "lightTank": 0.85,
     "tankDestroyer": 0.55,
     "heavyTank": 0.85,
-    "mediumTank": 1.15,
-    "other": 1.0
+    "mediumTank": 1.0,
+    "other": 0.85
   },
 
   "cadence": {
@@ -64,7 +64,7 @@
 
   "macro": {
     "openingSplitSec": 40.0,
-    "capMaxInsiders": 2,
+    "capMaxInsiders": 3,
     "recaptureMinBots": 2,
     "recaptureMaxBots": 4,
     "capStickyBonusM": 165.0,
@@ -91,7 +91,7 @@
     "collisionMarginM": 0.3,
     "crestLookaheadM": 28.0,
     "ridgeMaxDwellSec": 10.0,
-    "ridgeMaxShots": 2
+    "ridgeMaxShots": 6
   },
 
   "navigation": {
@@ -113,13 +113,13 @@
   // Exposure-based visual perception (offline values; foliageTransparency matches stock infantry AI).
   "perception": {
     "foliageTransparency": 0.01,
-    "nearSpotRangeM": 90.0,
-    "firingSpotRangeM": 650.0,
+    "nearSpotRangeM": 190.0,
+    "firingSpotRangeM": 750.0,
     "fastSpotSec": 0.25,
     "normalSpotSec": 0.60,
     "farSpotSec": 1.45,
     "decayPerSec": 1.5,
-    "frontConeHalfDeg": 30.0,
+    "frontConeHalfDeg": 60.0,
     "peripheralCloseM": 100.0
   },
 
@@ -133,8 +133,8 @@
     "coverMaxDistM": 24.0,
     "coverRetreatBudgetSec": 6.0,
     "reloadAdvanceAngleDeg": 18.0,
-    "hullAngleTriggerDeg": 30.0,
-    "hullAngleTargetDeg": 15.0,
+    "hullAngleTriggerDeg": 20.0,
+    "hullAngleTargetDeg": 10.0,
     "maxTotalHaltSec": 12.0,
     "stalemateMissShots": 2,
     "stalemateNoShotHalts": 2,
@@ -190,7 +190,7 @@
   },
 
   "diagnostics": {
-    "telemetry": false,
+    "telemetry": true,
     "telemetryIntervalSec": 5.0
   }
 }
