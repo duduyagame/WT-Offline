@@ -22,32 +22,6 @@ def private wto_project_nav_wide(navIdx : int; var pt : float3&) : bool
   return project_to_nearest_navmesh_point_no_obstacles_ex(navIdx, pt, float3(165.0, 130.0, 165.0))
 
 [never_inline]
-def private wto_ensure_wing_relay(world : WtoWorldSnap const&; myPos, dest : float3; var slot : WtoBotSlot&)
-  assume rt = slot.route
-  if !rt.wingInit
-    rt.wingInit = true
-    let h = uint(slot.eid)
-    rt.wingSign = int(h % 5u) - 2
-    rt.laneOffsetM = float(int((h / 5u) % 5u) - 2) * 4.5
-  let capIdx = slot.order.capIndex
-  if rt.wingCapIdx == capIdx
-    return
-  rt.wingCapIdx = capIdx
-  rt.wingRelayValid = false
-  let dist = sqrt(wto_xz_dist_sq(myPos, dest))
-  if rt.wingSign == 0 || dist < 140.0
-    return
-  let toGoal = wto_xz_normalize(dest - myPos, float3(1.0, 0.0, 0.0))
-  let lat = float3(-toGoal.z, 0.0, toGoal.x)
-  let anchor = lerp(myPos, dest, 0.58)
-  let swing = clamp(dist * 0.30, 55.0, 240.0) * (abs(rt.wingSign) == 2 ? 1.0 : 0.55)
-  let side = swing * (rt.wingSign > 0 ? 1.0 : -1.0)
-  var relay = wto_clamp_battle_xz(anchor + lat * side, world.battleCenter, world.battleRadius, 40.0)
-  if wto_terrain_point_valid(slot.army, relay) && !wto_terrain_has_cliff_ahead(relay, toGoal, 16.0)
-    rt.wingRelayPos = relay
-    rt.wingRelayValid = true
-
-[never_inline]
 def private wto_replan_corridor(now : float; myPos, goal : float3; var rt : WtoRouteState&)
   rt.nextReplanAt = now + 2.8
   rt.corridorGoal = goal
@@ -69,16 +43,24 @@ def private wto_replan_corridor(now : float; myPos, goal : float3; var rt : WtoR
     let total = length(path)
     if total <= 0
       return
-    let stride = max(1, (total + maxKeep - 1) / maxKeep)
-    var idx = 0
-    while idx < total && rt.corridorLen < maxKeep
-      rt.corridor[rt.corridorLen] = path[idx]
-      rt.corridorLen++
-      idx += stride
+    rt.corridor[0] = path[0]
+    rt.corridorLen = 1
+    let minStepSq = total > maxKeep ? wto_sq(max(12.0, float(total) * 9.0 / float(maxKeep))) : 0.0
+    for i in range(1, total)
+      if rt.corridorLen >= maxKeep
+        break
+      let prev = rt.corridor[rt.corridorLen - 1]
+      var isCorner = false
+      if i + 1 < total
+        let d0 = wto_xz_normalize(path[i] - prev, float3(1.0, 0.0, 0.0))
+        let d1 = wto_xz_normalize(path[i + 1] - path[i], d0)
+        isCorner = dot(d0, d1) < 0.86
+      if i == total - 1 || isCorner || wto_xz_dist_sq(prev, path[i]) >= minStepSq
+        rt.corridor[rt.corridorLen] = path[i]
+        rt.corridorLen++
     if rt.corridorLen < maxKeep && wto_xz_dist_sq(rt.corridor[rt.corridorLen - 1], path[total - 1]) > 9.0
       rt.corridor[rt.corridorLen] = path[total - 1]
       rt.corridorLen++
-  // Append exact final destination when the goal sits off-road (e.g. hilltop capture zone).
   if rt.corridorLen > 0 && rt.corridorLen < WTO_MAX_PATH_PTS && wto_xz_dist_sq(rt.corridor[rt.corridorLen - 1], goal) > 64.0
     rt.corridor[rt.corridorLen] = goal
     rt.corridorLen++
@@ -156,13 +138,19 @@ def public wto_route_select_waypoint(world : WtoWorldSnap const&; now : float;
       return rt.detourPos
     rt.detourValid = false
 
+  if !rt.wingInit
+    rt.wingInit = true
+    rt.laneOffsetM = float(int((uint(slot.eid) / 5u) % 5u) - 2) * 4.0
   let st = slot.tactics.state
-  let useWing = st == WTO_STATE_MARCH || st == WTO_STATE_PREAIM || st == WTO_STATE_RELOAD_ADVANCE
-  if useWing
-    wto_ensure_wing_relay(world, myPos, finalGoal, slot)
-  if useWing && rt.wingRelayValid && wto_xz_dist_sq(myPos, rt.wingRelayPos) <= 625.0
-    rt.wingRelayValid = false
-  let activeGoal = (useWing && rt.wingRelayValid) ? rt.wingRelayPos : finalGoal
+  let useRelay = (st == WTO_STATE_MARCH || st == WTO_STATE_PREAIM || st == WTO_STATE_RELOAD_ADVANCE) && slot.order.routeRelayValid
+  var activeGoal = finalGoal
+  if useRelay
+    let relay = slot.order.routeRelayPos
+    let distMeToRelaySq = wto_xz_dist_sq(myPos, relay)
+    let distMeToGoalSq = wto_xz_dist_sq(myPos, finalGoal)
+    let distRelayToGoalSq = wto_xz_dist_sq(relay, finalGoal)
+    if slot.order.rallyHold || (distMeToRelaySq > 1444.0 && distMeToGoalSq > distRelayToGoalSq)
+      activeGoal = relay
 
   if now >= rt.nextShortcutAt
     wto_try_shortcut(world, now, myPos, activeGoal, slot)

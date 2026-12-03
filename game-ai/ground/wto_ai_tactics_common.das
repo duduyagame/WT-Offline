@@ -183,6 +183,12 @@ def public wto_tactics_update(world : WtoWorldSnap const&; now, dt : float;
   if !hasGroundTgt && now < p.watchUntil && slot.order.urgency != WTO_URGENCY_HIGH && distGoal <= 35.0
     wto_sm_set_state(now, WTO_STATE_MARCH, myPos, 0.0, "watch_last_exit", distXZ, slot)
     return
+  // Hold at the 40% rally staging point until the group launches (unless threatened inside 300 m).
+  if slot.order.rallyHold && slot.order.routeRelayValid && distXZ > WTO_AI_FC_MID_RANGE_M
+    let rallyHoldRad = max(18.0, WTO_AI_CMD_RALLY_RADIUS_M * 0.55)
+    if wto_xz_dist_sq(myPos, slot.order.routeRelayPos) <= rallyHoldRad * rallyHoldRad
+      wto_sm_set_state(now, WTO_STATE_MARCH, myPos, 0.0, "rally_wait", distXZ, slot)
+      return
   let marchSpd = wto_sm_march_speed(slot, distGoal)
   let marchGoal = distGoal <= 8.0 ? myPos : baseGoal
   wto_sm_set_state(now, WTO_STATE_MARCH, marchGoal, marchSpd, "march_task", distXZ, slot)

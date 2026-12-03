@@ -25,7 +25,11 @@ struct public WtoTaskOrder
   valid : bool = false
   role : int = 0
   capIndex : int = -1
+  laneId : int = 0
   goalPos : float3 = float3(0.0, 0.0, 0.0)
+  routeRelayValid : bool = false
+  routeRelayPos : float3 = float3(0.0, 0.0, 0.0)
+  rallyHold : bool = false
   urgency : int = 1
   maxStopRangeM : float = 800.0
   assignedAt : float = -100.0

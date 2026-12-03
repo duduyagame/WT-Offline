@@ -27,6 +27,7 @@ require %appGame.wtoai.wto_ai_types_common
 require %appGame.wtoai.wto_ai_specs_common
 require %appGame.wtoai.wto_ai_world_common
 require %appGame.wtoai.wto_ai_crowd_common
+require %appGame.wtoai.wto_ai_lanes_common
 require %appGame.wtoai.wto_ai_commander_common
 require %appGame.wtoai.wto_ai_perceive_common
 require %appGame.wtoai.wto_ai_tactics_common
@@ -37,9 +38,11 @@ require %appGame.wtoai.wto_ai_diag_common
 
 var private @safe_when_uninitialized g_world : WtoWorldSnap
 var private @safe_when_uninitialized g_crowd : WtoCrowdSummary
+var private @safe_when_uninitialized g_lanes : WtoTeamLanes
 var private @safe_when_uninitialized g_bots : WtoBotSlot[64]
 var private g_last_world_frame : float = -1.0
 var private g_next_cmd_at : float = 0.0
+var private g_next_rally_at : float = 0.0
 var private g_cmd_dirty : bool = true
 var private g_last_zone_ver : int = -1
 var private g_fire_budget : int = 0
@@ -51,9 +54,11 @@ def private wto_any_layer_active() : bool
 [never_inline]
 def private wto_reset_runtime()
   wto_world_reset(g_world)
+  wto_lanes_reset(g_lanes)
   g_crowd = WtoCrowdSummary()
   g_last_world_frame = -1.0
   g_next_cmd_at = 0.0
+  g_next_rally_at = 0.0
   g_cmd_dirty = true
   g_last_zone_ver = -1
   g_next_diag_at = 0.0
@@ -200,11 +205,29 @@ def wto_ai_world_tick_es(act : UpdateStageInfoAct)
   let zoneChanged = g_world.zoneVersion != g_last_zone_ver
   if zoneChanged
     g_last_zone_ver = g_world.zoneVersion
+    wto_lanes_reset_rallies(g_lanes)
     g_cmd_dirty = true
   if WTO_AI_LAYER_MACRO && (now >= g_next_cmd_at || g_cmd_dirty)
     g_next_cmd_at = now + WTO_AI_CMD_REBALANCE_SEC
+    g_next_rally_at = now + 1.0
     g_cmd_dirty = false
-    wto_commander_update_all(g_world, now, zoneChanged, g_bots)
+    wto_commander_update_all(g_world, now, zoneChanged, g_lanes, g_bots)
+  elif WTO_AI_LAYER_MACRO && now >= g_next_rally_at
+    g_next_rally_at = now + 1.0
+    wto_lanes_update_rallies(g_world, 1, now, g_lanes, g_bots)
+    wto_lanes_update_rallies(g_world, 2, now, g_lanes, g_bots)
+    for i in range(WTO_MAX_BOTS)
+      assume b = g_bots[i]
+      if b.used && b.order.valid && b.order.rallyHold && b.order.capIndex >= 0
+        let sk = wto_lanes_sub_key(b.army, b.order.capIndex, b.order.laneId)
+        if g_lanes.rallyReleased[sk]
+          b.order.rallyHold = false
+          if b.order.role == WTO_CMD_FLANK && b.order.laneId > 0
+            let ck = wto_lanes_cap_key(b.army, b.order.capIndex)
+            b.order.routeRelayValid = g_lanes.flankValid[ck * 2 + b.order.laneId - 1]
+            b.order.routeRelayPos = g_lanes.flankRelay[ck * 2 + b.order.laneId - 1]
+          else
+            b.order.routeRelayValid = false
   if WTO_AI_DIAG_TELEMETRY && now >= g_next_diag_at
     g_next_diag_at = now + WTO_AI_DIAG_INTERVAL_SEC
     wto_diag_log_telemetry(g_world, now, g_bots, g_crowd)

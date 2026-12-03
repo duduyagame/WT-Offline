@@ -36,6 +36,13 @@ export interface GroundAiConfig {
     readonly overwatchStandOffM: number;
     readonly flankStandOffM: number;
     readonly spaaFollowOffsetM: number;
+    readonly flankMaxLengthRatio: number;
+    readonly flankMinSeparationM: number;
+    readonly rallyProgressFrac: number;
+    readonly rallyWaitSec: number;
+    readonly rallyMinFrac: number;
+    readonly rallyRadiusM: number;
+    readonly recallSafeHoldSec: number;
   };
   readonly macro: {
     readonly openingSplitSec: number;
@@ -218,6 +225,13 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_CMD_OVERWATCH_STANDOFF_M', 'float', c.commander.overwatchStandOffM],
     ['WTO_AI_CMD_FLANK_STANDOFF_M', 'float', c.commander.flankStandOffM],
     ['WTO_AI_CMD_SPAA_FOLLOW_OFFSET_M', 'float', c.commander.spaaFollowOffsetM],
+    ['WTO_AI_CMD_FLANK_MAX_RATIO', 'float', c.commander.flankMaxLengthRatio],
+    ['WTO_AI_CMD_FLANK_MIN_SEP_M', 'float', c.commander.flankMinSeparationM],
+    ['WTO_AI_CMD_RALLY_PROG_FRAC', 'float', c.commander.rallyProgressFrac],
+    ['WTO_AI_CMD_RALLY_WAIT_SEC', 'float', c.commander.rallyWaitSec],
+    ['WTO_AI_CMD_RALLY_MIN_FRAC', 'float', c.commander.rallyMinFrac],
+    ['WTO_AI_CMD_RALLY_RADIUS_M', 'float', c.commander.rallyRadiusM],
+    ['WTO_AI_CMD_RECALL_SAFE_SEC', 'float', c.commander.recallSafeHoldSec],
     ['WTO_AI_MACRO_OPENING_SPLIT_SEC', 'float', c.macro.openingSplitSec],
     ['WTO_AI_MACRO_CAP_MAX_INSIDERS', 'int', c.macro.capMaxInsiders],
     ['WTO_AI_MACRO_RECAP_MIN_BOTS', 'int', c.macro.recaptureMinBots],

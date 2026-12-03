@@ -105,6 +105,13 @@ function readCommanderSection(cmd: TuningReader): GroundAiTuning['commander'] {
     overwatchStandOffM: cmd.number('overwatchStandOffM', { min: 25.0, max: 350.0 }),
     flankStandOffM: cmd.number('flankStandOffM', { min: 25.0, max: 300.0 }),
     spaaFollowOffsetM: cmd.number('spaaFollowOffsetM', { min: 40.0, max: 500.0 }),
+    flankMaxLengthRatio: cmd.number('flankMaxLengthRatio', { min: 1.05, max: 3.0 }),
+    flankMinSeparationM: cmd.number('flankMinSeparationM', { min: 15.0, max: 200.0 }),
+    rallyProgressFrac: cmd.number('rallyProgressFrac', { min: 0.1, max: 0.75 }),
+    rallyWaitSec: cmd.number('rallyWaitSec', { min: 3.0, max: 60.0 }),
+    rallyMinFrac: cmd.number('rallyMinFrac', { min: 0.25, max: 1.0 }),
+    rallyRadiusM: cmd.number('rallyRadiusM', { min: 15.0, max: 140.0 }),
+    recallSafeHoldSec: cmd.number('recallSafeHoldSec', { min: 3.0, max: 60.0 }),
   };
 }
 

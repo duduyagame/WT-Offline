@@ -5,6 +5,7 @@ module wto_ai_commander_anchors_common shared
 
 require ecs
 require math
+require Dacoll
 require %appGame.wtoai.wto_ai_config_common
 require %appGame.wtoai.wto_ai_math_common
 require %appGame.wtoai.wto_ai_order_common
@@ -130,8 +131,14 @@ def public wto_cmd_pick_role_anchor(world : WtoWorldSnap const&; army : int; eid
   return wto_clamp_battle_xz(cap.center - toCap * (cap.radius + 18.0), world.battleCenter, world.battleRadius, 40.0)
 
 [never_inline]
+def private wto_cmd_has_open_sky(pos : float3) : bool
+  var p0 = pos + float3(0.0, 2.5, 0.0)
+  let upDir = float3(0.0, 1.0, 0.0)
+  return !rayhit_normalized(p0, upDir, 45.0, ETF_ALL, -1)
+
+[never_inline]
 def public wto_cmd_assign_spaa(world : WtoWorldSnap const&; now : float; myPos, frontPt : float3;
-                               var slot : WtoBotSlot&)
+                               airActive : bool; var slot : WtoBotSlot&)
   let army = slot.army
   assume ord = slot.order
   let needNew = !ord.spaaAnchorValid || now >= ord.spaaRelocateAt || (slot.fire.lastShotAt > ord.spaaRelocateAt - WTO_AI_MACRO_SPAA_RELOCATE_SEC && (now - slot.fire.lastShotAt) > 3.0)
@@ -139,22 +146,35 @@ def public wto_cmd_assign_spaa(world : WtoWorldSnap const&; now : float; myPos, 
     let spawnPt = world.teamSpawnValid[army] ? world.teamSpawnCenter[army] : myPos
     let toFront = wto_xz_normalize(frontPt - spawnPt, float3(1.0, 0.0, 0.0))
     let lat = float3(-toFront.z, 0.0, toFront.x)
-    let base = frontPt - toFront * WTO_AI_CMD_SPAA_FOLLOW_OFFSET_M
+    let followOff = airActive ? (WTO_AI_CMD_SPAA_FOLLOW_OFFSET_M * 1.15) : WTO_AI_CMD_SPAA_FOLLOW_OFFSET_M
+    let base = frontPt - toFront * followOff
     let tickIdx = max(0, int(now / max(5.0, WTO_AI_MACRO_SPAA_RELOCATE_SEC)))
-    let phase = int((uint(slot.eid) + uint(tickIdx)) % 5u)
-    let side = float(phase - 2) * 42.0
-    var cand = wto_clamp_battle_xz(base + lat * side, world.battleCenter, world.battleRadius, 45.0)
-    cand = wto_cmd_clamp_away_enemy_spawn(world, army, cand)
-    if !wto_terrain_point_valid(army, cand)
-      cand = myPos
-    ord.spaaAnchorPos = cand
+    var picked = myPos
+    var foundOpen = false
+    for attempt in range(5)
+      let phase = int((uint(slot.eid) + uint(tickIdx) + uint(attempt)) % 5u)
+      let side = float(phase - 2) * 42.0
+      var cand = wto_clamp_battle_xz(base + lat * side, world.battleCenter, world.battleRadius, 45.0)
+      cand = wto_cmd_clamp_away_enemy_spawn(world, army, cand)
+      if !wto_terrain_point_valid(army, cand)
+        continue
+      if !foundOpen
+        picked = cand
+      if wto_cmd_has_open_sky(cand)
+        picked = cand
+        foundOpen = true
+        break
+    ord.spaaAnchorPos = picked
     ord.spaaAnchorValid = true
     ord.spaaRelocateAt = now + WTO_AI_MACRO_SPAA_RELOCATE_SEC
   ord.role = WTO_CMD_SPAA
   ord.capIndex = -1
+  ord.laneId = 0
+  ord.routeRelayValid = false
+  ord.rallyHold = false
   ord.goalPos = ord.spaaAnchorPos
-  ord.urgency = WTO_URGENCY_LOW
-  ord.maxStopRangeM = wto_order_max_stop_range(WTO_CMD_SPAA, WTO_URGENCY_LOW, WTO_AI_FC_MAX_RANGE_M)
+  ord.urgency = airActive ? WTO_URGENCY_MED : WTO_URGENCY_LOW
+  ord.maxStopRangeM = wto_order_max_stop_range(WTO_CMD_SPAA, ord.urgency, WTO_AI_FC_MAX_RANGE_M)
   ord.overwatchOutside = true
   ord.cautious = false
   ord.assignedAt = now

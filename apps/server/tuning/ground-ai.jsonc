@@ -41,7 +41,14 @@
     "domMaxDefendersPerCap": 1,
     "overwatchStandOffM": 95.0,
     "flankStandOffM": 75.0,
-    "spaaFollowOffsetM": 160.0
+    "spaaFollowOffsetM": 160.0,
+    "flankMaxLengthRatio": 1.6,
+    "flankMinSeparationM": 45.0,
+    "rallyProgressFrac": 0.40,
+    "rallyWaitSec": 25.0,
+    "rallyMinFrac": 0.66,
+    "rallyRadiusM": 55.0,
+    "recallSafeHoldSec": 15.0
   },
 
   "macro": {
