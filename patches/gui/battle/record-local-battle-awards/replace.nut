@@ -113,13 +113,40 @@ function wtoCloseBattleLife(died) {
 }
 
 function wtoOnLocalPlayerAlive(_ev) {
-  let { ndbExists, ndbWrite } = require("nestdb")
-  if (!ndbExists(["wto", "activeBattle"]))
+  let { ndbTryRead, ndbWrite, ndbDelete } = require("nestdb")
+  let battle = ndbTryRead(["wto", "activeBattle"])
+  if (battle == null)
     return
-  wtoCloseBattleLife(false)
   let unit = require("unit").get_player_unit_name()
-  if ((unit ?? "") != "")
-    ndbWrite(["wto", "battleLog", "openLife"], { unit, start = require("mission").get_mission_time() })
+  if ((unit ?? "") == "")
+    return
+  let pendingPath = ["wto", "battleLog", "pendingSpare"]
+  let pending = ndbTryRead(pendingPath)
+  if (pending != null)
+    ndbDelete(pendingPath)
+  wtoCloseBattleLife(false)
+  let life = { unit, start = require("mission").get_mission_time() }
+  if (pending?.unit == unit) {
+    life.spareSource <- pending.source
+    if (pending.source == "daily") {
+      let counter = ["wto", "battleLog", "dailyFreeSparesUsed"]
+      let used = (ndbTryRead(counter) ?? 0) + 1
+      ndbWrite(counter, used)
+      let { matchingApiFunc } = require("%scripts/matching/api.nut")
+      matchingApiFunc("wto_battle.daily_spares_used", @(_resp) null, { sessionId = battle.sessionId, used })
+    }
+    else if (pending.source == "vehicle") {
+      let counter = ["wto", "battleLog", "vehicleSparesUsed", unit]
+      ndbWrite(counter, (ndbTryRead(counter) ?? 0) + 1)
+    }
+    else if (pending.source == "item") {
+      life.spareUid <- pending.uid
+      let { markUsedItemCount } = require("%scripts/items/usedItemsInBattle.nut")
+      let { itemType } = require("%scripts/items/itemsConsts.nut")
+      markUsedItemCount(itemType.UNIVERSAL_SPARE, pending.uid)
+    }
+  }
+  ndbWrite(["wto", "battleLog", "openLife"], life)
 }
 
 function wtoOnLocalPlayerDead(_ev) {

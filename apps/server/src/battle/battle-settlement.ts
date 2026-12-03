@@ -10,12 +10,14 @@
 import type { BlkBlock } from '@wto/blk';
 import type { CrewSkillCatalogue } from '../crew/crew-skill-rules.ts';
 import type { ItemCatalogue } from '../items/item-catalogue.ts';
+import { applyUniversalSpares } from '../items/universal-spares.ts';
 import { stockAndRefillEquipment } from '../modifications/ammo-refill.ts';
 import type { EquipmentCatalogue } from '../modifications/equipment-catalogue.ts';
 import { isAutoRefillWeaponsEnabled, isAutoRepairEnabled } from '../profile/profile-client-settings.ts';
 import { addEarnedSkillPoints } from '../profile/profile-crew-skills.ts';
 import { crewForVehicleInCountry, crewVehiclesOfCountry } from '../profile/profile-crews.ts';
 import { addSilverLions, balanceOf, pay } from '../profile/profile-currency.ts';
+import { recordDailyFreeSpares } from '../profile/profile-daily-free-spares.ts';
 import { remainingPremiumDays } from '../profile/profile-entitlements.ts';
 import { ownedVehicles } from '../profile/profile-hangar.ts';
 import { ownsModification } from '../profile/profile-modifications.ts';
@@ -108,7 +110,9 @@ export function settleBattle(profile: BlkBlock, report: BattleReport, session: B
   });
   if (wager && wagerOutcome) recordWagerBattle(profile, wager, wagerOutcome, log);
 
-  const usedSpares = consumeReportedSpares(profile, report);
+  const usedSpares = session.dailyFreeSpares
+    ? consumeConfirmedSpares(profile, report, session, deps)
+    : consumeReportedSpares(profile, report);
   const damages = damageBattleVehicles(profile, report, REPAIR_MODE[session.difficulty], deps.repair, now);
   const autoRepair = isAutoRepairEnabled(profile);
   const repairs = autoRepair ? autoRepairVehicles(profile, damages, deps.repair) : [];
@@ -139,6 +143,37 @@ export function settleBattle(profile: BlkBlock, report: BattleReport, session: B
     compensation,
     debriefing,
   });
+}
+
+function consumeConfirmedSpares(
+  profile: BlkBlock, report: BattleReport, session: BattleSession, deps: BattleSettlementDeps,
+): Readonly<Record<string, number>> {
+  const limit = session.dailyFreeSpares?.limit ?? 0;
+  let daily = 0;
+  const visited = new Set<string>();
+  const consumed = new Map<string, number>();
+  for (const { unit, spareSource, spareUid } of report.lives) {
+    const respawn = visited.has(unit);
+    visited.add(unit);
+    if (!respawn) continue;
+    if (spareSource === 'daily') {
+      if (daily < limit) daily++;
+      continue;
+    }
+    if (daily < limit) continue;
+    if (spareSource === 'item' && spareUid) {
+      // Apply one inventory item, then use one of the backups it grants for this spawn.
+      if (!applyUniversalSpares(profile, deps.items, deps.research.techTree, spareUid, unit, 1).ok) continue;
+    } else if (spareSource !== 'vehicle') {
+      continue;
+    }
+    const owned = spareCount(profile, unit);
+    if (owned < 1) continue;
+    setSpareCount(profile, unit, owned - 1);
+    consumed.set(unit, (consumed.get(unit) ?? 0) + 1);
+  }
+  recordDailyFreeSpares(profile, session, daily);
+  return Object.fromEntries(consumed);
 }
 
 function consumeReportedSpares(profile: BlkBlock, report: BattleReport): Readonly<Record<string, number>> {

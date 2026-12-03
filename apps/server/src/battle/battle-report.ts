@@ -7,6 +7,7 @@
  *   teamAScore:i  teamBScore:i  sessionStart:r  sessionEnd:r   (mission time, seconds)
  *   localPlayerId:i                                            the local player's MPlayer id
  *   lives{ life{ unit:t start:r end:r died:b } ... }          one per spawn of the local player
+ *   Optional life fields: spareSource:t ("daily" | "vehicle" | "item"), spareUid:t for an item.
  *   events{ e{ time:r unit:t code:i expClass:t victim:t victimIsPlayer:b friendly:b
  *              modifier:t damage:i } ... }                    the local player's combat events
  *   feed{ k{ time:r killer:i killerTeam:i victim:i victimTeam:i } ... }
@@ -30,6 +31,8 @@ export interface BattleLife {
   readonly end: number;
   /** The life ended with the vehicle destroyed (not with the battle's end or a vehicle change). */
   readonly died: boolean;
+  readonly spareSource?: 'daily' | 'vehicle' | 'item';
+  readonly spareUid?: string;
 }
 
 /** One kill of the HUD kill log; ids are MPlayer ids, -1 when the unit had no player. */
@@ -97,7 +100,14 @@ export function parseBattleReport(payload: BlkBlock): BattleReport | undefined {
     const unit = strOf(block, 'unit');
     const start = Math.max(sessionStart, realOf(block, 'start'));
     const end = Math.min(sessionEnd, Math.max(start, realOf(block, 'end')));
-    return unit ? [{ unit, start, end, died: boolOf(block, 'died') }] : [];
+    const spareSource = strOf(block, 'spareSource');
+    const spareUid = strOf(block, 'spareUid');
+    return unit ? [{
+      unit, start, end, died: boolOf(block, 'died'),
+      ...(spareSource === 'daily' || spareSource === 'vehicle' || (spareSource === 'item' && spareUid)
+        ? { spareSource, ...(spareSource === 'item' && spareUid ? { spareUid } : {}) }
+        : {}),
+    }] : [];
   });
   const livedUnits = new Set(lives.map((life) => life.unit));
   const events = (findBlock(payload, 'events')?.blocks ?? []).flatMap((block): ReportedCombatEvent[] => {

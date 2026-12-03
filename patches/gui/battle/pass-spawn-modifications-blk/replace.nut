@@ -86,12 +86,6 @@
     wtoBlk.enabledMods = ";".join(wtoEnabledMods)
     wtoBlk.disabledMods = ";".join(wtoDisabledMods)
     wtoBlk.isSilentPreview = isSilent ? "1" : "0"
-    if (!isSilent && (requestData?.spareUid ?? "") != "" && wtoUnitName != "") {
-      let prevSpares = wtoBattle?.usedSpares ?? {}
-      prevSpares[wtoUnitName] <- (prevSpares?[wtoUnitName] ?? 0) + 1
-      wtoBattle.usedSpares <- prevSpares
-      wtoNdb.ndbWrite(["wto", "activeBattle"], wtoBattle)
-    }
     return wtoGuiRespawn.requestAircraftAndWeaponWithSlots(requestData, requestData.idInCountry,
       requestData.respBaseId, requestData.spareUid, wtoBlk, DataBlock())
   }

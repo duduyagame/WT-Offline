@@ -32,6 +32,10 @@ const VERSUS_SWITCHES: readonly string[] = [
   'allowUseArtillerySupport', 'isBotsAllowed', 'autoBalance',
 ];
 
+export function battleAllowsSpares(plan: Pick<BattleLaunchPlan, 'selectedSlot' | 'maxRespawns'>): boolean {
+  return !plan.selectedSlot && plan.maxRespawns !== UNLIMITED_RESPAWNS;
+}
+
 /**
  * `scores`: the scoreboard score table (BattleEconomy.missionScores) for the native LocalMP bridge,
  * written into the stock mission block customScoreParams, which the client copies into its
@@ -72,7 +76,7 @@ export function battleMissionSettings(plan: BattleLaunchPlan, scores: Readonly<R
   setParam(settings, 'isLimitedAmmo', flag(plan.modeName !== 'air_arcade'));
   // MissionSettings defaults isLimitedFuel to false, which disables fuel consumption and HUD timers.
   setParam(settings, 'isLimitedFuel', flag(true));
-  setParam(settings, 'allowSpare', flag(!plan.selectedSlot && plan.maxRespawns !== UNLIMITED_RESPAWNS));
+  setParam(settings, 'allowSpare', flag(battleAllowsSpares(plan)));
   if (plan.maxRespawns !== undefined) setParam(settings, 'maxRespawns', integer(plan.maxRespawns));
   if (plan.selectedSlot) {
     setParam(settings, 'ctaInstantDecreaseTicketsWhenNoRespawn', flag(true));

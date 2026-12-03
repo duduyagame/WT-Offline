@@ -7,6 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { ModeDifficulty, UnitClass } from '../game-modes/catalogue/game-mode-declaration.ts';
+import type { BattleDailyFreeSpares } from '../profile/profile-daily-free-spares.ts';
 
 export interface BattleSession {
   readonly sessionId: string;
@@ -24,6 +25,7 @@ export interface BattleSession {
   readonly missionLocName?: string;
   readonly country: string;
   readonly startedAtSec: number;
+  dailyFreeSpares?: BattleDailyFreeSpares;
   settled: boolean;
 }
 

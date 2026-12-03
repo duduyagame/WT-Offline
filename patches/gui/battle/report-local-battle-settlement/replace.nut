@@ -24,6 +24,10 @@ function buildWtoBattleReport(wtoBattle, res) {
     lifeBlk.start = life.start.tofloat()
     lifeBlk.end = life.end.tofloat()
     lifeBlk.died = life?.died ?? false
+    if (life?.spareSource != null)
+      lifeBlk.spareSource = life.spareSource
+    if (life?.spareUid != null)
+      lifeBlk.spareUid = life.spareUid
   }
   let feedBlk = blk.addNewBlock("feed")
   foreach (kill in (battleLog?.feed ?? [])) {
@@ -60,10 +64,6 @@ function buildWtoBattleReport(wtoBattle, res) {
     let strikeBlk = strikesBlk.addNewBlock("s")
     strikeBlk.time = strike.time.tofloat()
   }
-  let sparesBlk = blk.addNewBlock("spares")
-  foreach (spUnit, spCnt in (wtoBattle?.usedSpares ?? {}))
-    if (spUnit != "" && spCnt > 0)
-      sparesBlk[spUnit] = spCnt.tointeger()
   return blk
 }
 

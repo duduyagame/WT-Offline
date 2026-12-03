@@ -11,6 +11,7 @@
 import { setParam, type BlkBlock } from '@wto/blk';
 import type { Account } from '../accounts/account-store.ts';
 import { appearance, DEFAULT_PILOT_ICON } from './profile-appearance.ts';
+import { DAILY_FREE_SPARES_BLOCK } from './profile-daily-free-spares.ts';
 import { clearStoreCart } from './profile-store-cart.ts';
 import { normalizeClientSpareCounts } from './profile-vehicle-state.ts';
 import { serverTimeNow } from './server-time.ts';
@@ -20,7 +21,7 @@ export function clientProfile(saved: BlkBlock, account: Account): BlkBlock {
   const profile: BlkBlock = {
     name: saved.name,
     params: [...saved.params],
-    blocks: [...saved.blocks],
+    blocks: saved.blocks.filter((block) => block.name !== DAILY_FREE_SPARES_BLOCK),
   };
   normalizeClientSpareCounts(profile);
   clearStoreCart(profile);

@@ -9,3 +9,12 @@ function getDisabledSlotsMask() {
 }
 
 let isSpareAircraftInSlot = @(idInCountry) is_bit_set(getSpareSlotsMask(), idInCountry)
+
+function getDailyFreeSparesLeftCount() {
+  let { ndbTryRead } = require("nestdb")
+  let limit = ndbTryRead(["wto", "activeBattle"])?.dailyFreeSparesLeft
+  if (limit == null)
+    return getNumFreeSparesPerDay() - getNumFreeSparesUsed()
+  let used = ndbTryRead(["wto", "battleLog", "dailyFreeSparesUsed"]) ?? 0
+  return max(0, limit - used)
+}

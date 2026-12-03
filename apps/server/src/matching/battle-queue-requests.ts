@@ -9,11 +9,14 @@ import type { BattleMatchmakeContext } from '@wto/mods';
 import { MAX_BATTLE_CREW_SLOTS } from '../battle/battle-extra-slots.ts';
 import { economyDifficulty, type BattleEconomy } from '../battle/battle-economy.ts';
 import type { BattleMatchmaker } from '../battle/battle-matchmaker.ts';
+import { battleAllowsSpares } from '../battle/battle-mission-settings.ts';
 import { maxModeMrank, unitClassOfExpClass, unitClassOfTypeCode, type CraftRankEntry } from '../battle/battle-ranks.ts';
 import type { BattleSessionStore } from '../battle/battle-session-store.ts';
 import type { GameModes, OfferedGameMode } from '../game-modes/game-modes.ts';
 import { crewSlotVehicleOfCountry, crewVehiclesOfCountry } from '../profile/profile-crews.ts';
+import { DAILY_FREE_SPARES, dailyFreeSparesDay, dailyFreeSparesLeft, recordDailyFreeSpares } from '../profile/profile-daily-free-spares.ts';
 import { vehicleMrankDelta } from '../profile/profile-hangar.ts';
+import { spareCount } from '../profile/profile-vehicle-state.ts';
 import type { PlayerProfiles } from '../profile/player-profiles.ts';
 import { battleLaunchNotify, type BattleLaunchNotify } from './battle-launch-notify.ts';
 import type { MatchingRequestHandler } from './matching-requests.ts';
@@ -38,6 +41,17 @@ export function battleQueueRequests(deps: BattleQueueDependencies): Array<[strin
       return {};
     }],
     ['match.check_reconnect', () => ({})],
+    ['wto_battle.daily_spares_used', ({ params }, connection) => {
+      const userId = connection.authenticatedUserId();
+      if (!userId) return { error: 'AUTH_REQ_ERROR' };
+      const { sessionId, used } = params;
+      if (typeof sessionId !== 'string' || typeof used !== 'number'
+        || !Number.isInteger(used) || used < 1 || used > DAILY_FREE_SPARES) return { error: 'BAD_PARAMS' };
+      const session = deps.sessions.findForUser(sessionId, userId);
+      if (!session?.dailyFreeSpares || session.settled) return { error: 'BAD_PARAMS' };
+      deps.profiles.updateWhen(userId, (profile) => recordDailyFreeSpares(profile, session, used));
+      return {};
+    }],
   ];
 }
 
@@ -117,7 +131,20 @@ function handleEnqueue(
   setImmediate(() => {
     if (!deps.sessions.isPending(userId, launch.sessionId)) return;
     deps.sessions.clearPending(userId, launch.sessionId);
-    deps.notifyLaunch(userId, battleLaunchNotify(launch, awards, deps.economy.missionScores()));
+    const battle = deps.sessions.findForUser(launch.sessionId, userId);
+    if (!battle) return;
+    let spares: Parameters<typeof battleLaunchNotify>[3];
+    if (battleAllowsSpares(launch)) {
+      const saved = deps.profiles.profileOf(userId);
+      const day = dailyFreeSparesDay();
+      const limit = dailyFreeSparesLeft(saved, day);
+      battle.dailyFreeSpares = { day, limit };
+      spares = {
+        dailyFreeSparesLeft: limit,
+        vehicleSpares: Object.fromEntries([...playerVehicles].map((unit) => [unit, spareCount(saved, unit)])),
+      };
+    }
+    deps.notifyLaunch(userId, battleLaunchNotify(launch, awards, deps.economy.missionScores(), spares));
   });
   return {};
 }

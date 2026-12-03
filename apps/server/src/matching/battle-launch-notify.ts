@@ -36,6 +36,7 @@ export function battleLaunchNotify(
   plan: BattleLaunchPlan,
   awards: BannerParams,
   scores: Readonly<Record<string, number>>,
+  spares?: { readonly dailyFreeSparesLeft: number; readonly vehicleSpares: Readonly<Record<string, number>> },
 ): BattleLaunchNotify {
   return {
     from: 'wto_battle',
@@ -64,6 +65,7 @@ export function battleLaunchNotify(
       ...(plan.selectedSlot ? { selectedSlot: plan.selectedSlot } : {}),
       extraBattleSlots: plan.extraBattleSlots,
       ...(plan.spawnScore ? { spawnScore: plan.spawnScore } : {}),
+      ...spares,
       awards,
     },
   };
