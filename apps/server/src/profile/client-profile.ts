@@ -12,6 +12,7 @@ import { setParam, type BlkBlock } from '@wto/blk';
 import type { Account } from '../accounts/account-store.ts';
 import { appearance, DEFAULT_PILOT_ICON } from './profile-appearance.ts';
 import { clearStoreCart } from './profile-store-cart.ts';
+import { normalizeClientSpareCounts } from './profile-vehicle-state.ts';
 import { serverTimeNow } from './server-time.ts';
 
 export function clientProfile(saved: BlkBlock, account: Account): BlkBlock {
@@ -21,6 +22,7 @@ export function clientProfile(saved: BlkBlock, account: Account): BlkBlock {
     params: [...saved.params],
     blocks: [...saved.blocks],
   };
+  normalizeClientSpareCounts(profile);
   clearStoreCart(profile);
   const pilotIcon = appearance(profile).pilotIcon || DEFAULT_PILOT_ICON;
   setParam(profile, 'pilotIcon', { type: 'string', value: pilotIcon });
