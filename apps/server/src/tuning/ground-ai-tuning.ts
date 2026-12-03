@@ -27,6 +27,7 @@ export function readGroundAiTuning(reader: TuningReader): GroundAiTuning {
   const diag = reader.object('diagnostics');
   return {
     mode: readMode(reader),
+    loadout: readLoadoutSection(reader.object('loadout')),
     lineupWeights: readLineupWeights(reader.object('lineupWeights')),
     cadence: {
       maxBots: cadence.int('maxBots', { min: 1, max: 64 }),
@@ -58,6 +59,16 @@ function readMode(reader: TuningReader): GroundAiMode {
     throw new TuningError(`tuning file ground-ai.jsonc: mode must be one of ${GROUND_AI_MODES.map((m) => `"${m}"`).join(', ')} (found "${mode}")`);
   }
   return known;
+}
+
+function readLoadoutSection(loadout: TuningReader): GroundAiTuning['loadout'] {
+  return {
+    lowReadyRackThreshold: loadout.int('lowReadyRackThreshold', { min: 1, max: 60 }),
+    topUpAmmoCount: loadout.int('topUpAmmoCount', { min: 4, max: 80 }),
+    primaryAmmoPct: loadout.int('primaryAmmoPct', { min: 50, max: 100 }),
+    secondaryMinRounds: loadout.int('secondaryMinRounds', { min: 0, max: 20 }),
+    penetrationCompareDistM: loadout.int('penetrationCompareDistM', { min: 100, max: 2000 }),
+  };
 }
 
 function readLineupWeights(weights: TuningReader): TankLineupWeights {

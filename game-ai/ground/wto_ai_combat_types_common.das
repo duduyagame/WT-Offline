@@ -37,6 +37,8 @@ struct public WtoShellProfile
   dragCx : float = 0.35
   massKg : float = 10.0
   caliberM : float = 0.09
+  isSoftShell : bool = false
+  isAntiArmor : bool = true
 
 [safe_when_uninitialized]
 struct public WtoPerceiveState

@@ -71,6 +71,7 @@ export {
   GROUND_AI_MODES,
   isGroundAiActive,
   type GroundAiConfig,
+  type GroundAiLoadoutConfig,
   type GroundAiMode,
 } from './ground-ai/ground-ai-config.ts';
 export { rebuildGuiPack, type AppliedGuiPatch, type GuiPackResult } from './gui-pack.ts';

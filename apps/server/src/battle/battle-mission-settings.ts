@@ -141,6 +141,7 @@ function customBotsBlock(plan: BattleLaunchPlan): BlkBlock {
     poolBlock('allowedAircrafts', 'aircraft', plan.customBots.aircrafts),
     poolBlock('allowedShips', 'ship', plan.customBots.ships),
   );
+  addTankAmmoParams(bots, plan.customBots.tanks);
   return bots;
 }
 
@@ -156,9 +157,24 @@ function poolBlock(name: string, entryName: string, entries: CustomBotsPool['tan
       setParam(ensureBlock(block, 'preset'), 'name', text(loadout.preset));
       for (const modification of loadout.modifications) appendParam(block, 'addModification', text(modification));
     }
+    if (entry.tankLoadout !== undefined) {
+      for (const modification of entry.tankLoadout.modifications) appendParam(block, 'addModification', text(modification));
+    }
     pool.blocks.push(block);
   }
   return pool;
+}
+
+/** Per-tank bot ammo strings (`weapon|mod0:count0|mod1:count1`) read by local_mp_loadout.c. */
+function addTankAmmoParams(bots: BlkBlock, entries: CustomBotsPool['tanks']): void {
+  const seen = new Set<string>();
+  for (const entry of entries) {
+    const loadout = entry.tankLoadout;
+    if (!loadout || loadout.bullets.length === 0 || seen.has(entry.name)) continue;
+    seen.add(entry.name);
+    const parts = [loadout.weaponName, ...loadout.bullets.slice(0, 2).map((s) => `${s.modName}:${s.count}`)];
+    setParam(bots, `wtoAmmo_${entry.name}`, text(parts.join('|')));
+  }
 }
 
 function text(value: string): BlkValue {

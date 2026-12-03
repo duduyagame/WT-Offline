@@ -8,6 +8,17 @@
   // "stock": stock AI only, no scripts packed, stock lineup weights (troubleshooting).
   "mode": "full",
 
+  // AI tank spawn ammunition selection (offline values; ignored in "stock" mode).
+  // Carries first-stage / autoloader ready-rack capacity, topped up when below threshold,
+  // split between best anti-armor primary (APFSDS preferred) and HE/HEAT secondary when available.
+  "loadout": {
+    "lowReadyRackThreshold": 15,
+    "topUpAmmoCount": 22,
+    "primaryAmmoPct": 80,
+    "secondaryMinRounds": 3,
+    "penetrationCompareDistM": 500
+  },
+
   // Relative pick weights of AI tank classes in a battle's bot pool. Offline values; ignored in
   // "stock" mode, where every vehicle keeps the stock weight of 1.
   "lineupWeights": {

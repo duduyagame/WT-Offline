@@ -10,6 +10,7 @@ import type { CatalogueVehicle } from '../game-data/datasets/vehicle-catalogue.t
 import type { GameModeDeclaration, ModeDifficulty, UnitClass } from '../game-modes/catalogue/game-mode-declaration.ts';
 import { vehicleTypeById, vehicleTypeOfClass, type VehicleType } from '../research/vehicle-types.ts';
 import type { BotAircraftLoadout } from './bot-aircraft-loadouts.ts';
+import type { BotTankLoadout } from './bot-tank-loadouts.ts';
 
 const COUNTRY_PREFIX = 'country_';
 
@@ -23,6 +24,7 @@ export interface BotPoolEntry {
   readonly country: string;
   readonly weight: number;
   readonly aircraftLoadout?: BotAircraftLoadout;
+  readonly tankLoadout?: BotTankLoadout;
 }
 
 export interface CustomBotsPool {
@@ -135,12 +137,17 @@ export function selectCustomBots(
   query: BotPoolQuery,
   aircraftLoadouts?: ReadonlyMap<string, BotAircraftLoadout>,
   tankWeights?: TankLineupWeights,
+  tankLoadouts?: ReadonlyMap<string, BotTankLoadout>,
 ): CustomBotsPool {
   const allowed = new Set(query.allowedClasses);
   const orderedCountries = [...new Set(query.countries.map((c) => (c.startsWith(COUNTRY_PREFIX) ? c : `${COUNTRY_PREFIX}${c}`)))];
   const aircrafts = allowed.has('aircraft') ? pickCategoryPool(vehicles, orderedCountries, 'aircraft', query) : [];
+  const rawTanks = allowed.has('tank') ? pickCategoryPool(vehicles, orderedCountries, 'tank', query, tankWeights) : [];
   return {
-    tanks: allowed.has('tank') ? pickCategoryPool(vehicles, orderedCountries, 'tank', query, tankWeights) : [],
+    tanks: tankLoadouts ? rawTanks.map((entry) => {
+      const tankLoadout = tankLoadouts.get(entry.name);
+      return tankLoadout === undefined ? entry : { ...entry, tankLoadout };
+    }) : rawTanks,
     aircrafts: query.requiredClass === 'aircraft' && aircraftLoadouts ? aircrafts.map((entry) => {
       const aircraftLoadout = aircraftLoadouts.get(entry.name);
       return aircraftLoadout === undefined ? entry : { ...entry, aircraftLoadout };

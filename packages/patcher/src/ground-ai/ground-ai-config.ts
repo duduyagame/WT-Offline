@@ -13,8 +13,17 @@
 export const GROUND_AI_MODES = ['stock', 'fire', 'drive', 'full'] as const;
 export type GroundAiMode = (typeof GROUND_AI_MODES)[number];
 
+export interface GroundAiLoadoutConfig {
+  readonly lowReadyRackThreshold: number;
+  readonly topUpAmmoCount: number;
+  readonly primaryAmmoPct: number;
+  readonly secondaryMinRounds: number;
+  readonly penetrationCompareDistM: number;
+}
+
 export interface GroundAiConfig {
   readonly mode: GroundAiMode;
+  readonly loadout: GroundAiLoadoutConfig;
   readonly cadence: {
     readonly maxBots: number;
     readonly macroTickSec: number;

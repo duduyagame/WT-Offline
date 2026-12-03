@@ -88,11 +88,16 @@ def private wto_record_shell_block(bBlk : DataBlock const&; var spec : WtoVehicl
     if spec.shells[i].nameHash == h
       return
   let idx = spec.shellCount
+  let bt = bBlk |> datablock_getStr("bulletType", "")
+  let isSoft = find(bt, "he_frag") >= 0 || find(bt, "hesh") >= 0
+  let isNonCombat = find(bt, "smoke") >= 0 || find(bt, "practice") >= 0 || find(bt, "shrapnel") >= 0
   spec.shells[idx].nameHash = h
   spec.shells[idx].speedMps = spd
   spec.shells[idx].dragCx = cx
   spec.shells[idx].massKg = mass
   spec.shells[idx].caliberM = cal
+  spec.shells[idx].isSoftShell = isSoft
+  spec.shells[idx].isAntiArmor = !isSoft && !isNonCombat
   spec.shellCount = idx + 1
 
 [never_inline]

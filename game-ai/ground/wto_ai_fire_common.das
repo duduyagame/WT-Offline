@@ -19,6 +19,7 @@ require %appGame.wtoai.wto_ai_config_common
 require %appGame.wtoai.wto_ai_math_common
 require %appGame.wtoai.wto_ai_combat_types_common
 require %appGame.wtoai.wto_ai_types_common
+require %appGame.wtoai.wto_ai_world_common
 require %appGame.wtoai.wto_ai_estimate_common
 require %appGame.wtoai.wto_ai_fire_gate_common
 
@@ -74,8 +75,43 @@ def private wto_sync_active_shell(gun : WTGun const?; spec : WtoVehicleSpec cons
             return
 
 [never_inline]
-def private wto_inspect_primary_weapon(unit : Unit const?; now : float;
-                                       spec : WtoVehicleSpec const&; var fc : WtoFireState&)
+def private wto_select_next_shell(var gun : WTGun?; spec : WtoVehicleSpec const&; wantSoft : bool)
+  if gun == null || spec.isAutocannonBelt
+    return
+  let setCount = length(gun.properties.bulletSets)
+  if setCount < 2
+    return
+  var bestSoft = -1
+  var bestArmor = -1
+  var firstAvail = -1
+  for bsIdx in range(setCount)
+    assume bs = gun.properties.bulletSets[bsIdx]
+    if bs.bulletsCount <= 0 || length(bs.bullet) <= 0 || bs.bullet[0] == null
+      continue
+    if firstAvail < 0
+      firstAvail = bsIdx
+    let bName = bs.bullet[0].getName
+    if empty(bName)
+      continue
+    let h = ecs_hash(bName)
+    for si in range(spec.shellCount)
+      if spec.shells[si].nameHash != h
+        continue
+      if spec.shells[si].isSoftShell && bestSoft < 0
+        bestSoft = bsIdx
+      elif spec.shells[si].isAntiArmor && bestArmor < 0
+        bestArmor = bsIdx
+      break
+  var wantIdx = wantSoft ? (bestSoft >= 0 ? bestSoft : bestArmor) : (bestArmor >= 0 ? bestArmor : firstAvail)
+  if wantIdx < 0
+    wantIdx = firstAvail
+  if wantIdx >= 0 && int(gun.nextBulletType) != wantIdx
+    gun.nextBulletType = uint8(wantIdx)
+
+[never_inline]
+def private wto_inspect_primary_weapon(var unit : Unit?; now : float;
+                                       spec : WtoVehicleSpec const&; wantSoftShell : bool;
+                                       var fc : WtoFireState&)
   fc.turretNo = -1
   fc.gunReady = false
   fc.reloading = false
@@ -86,10 +122,10 @@ def private wto_inspect_primary_weapon(unit : Unit const?; now : float;
   var anyAlive = false
   var anyReserve = false
   var totalLoaded = 0
-  foreach_primary_gun(unit.weap.Weapons) <| $(weapon)
+  foreach_primary_gun(unit.weap.Weapons) <| $(var weapon)
     if weapon == null || weapon.isDummyGun
       return
-    let gun = as_gun(weapon)
+    var gun = as_gun(weapon)
     if gun == null
       if weapon.prop.launcher && weapon.countBullets > 0
         anyGun = true
@@ -106,6 +142,7 @@ def private wto_inspect_primary_weapon(unit : Unit const?; now : float;
     anyAlive = true
     if fc.turretNo < 0
       fc.turretNo = weapon.turretNo
+      wto_select_next_shell(gun, spec, wantSoftShell)
       wto_sync_active_shell(gun, spec, fc)
     if gun.isReadyToShoot
       fc.gunReady = true
@@ -221,7 +258,12 @@ def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
     set_unit_attack_type(unit, "attack_target")
     return
   set_unit_attack_type(unit, "dont_aim")
-  wto_inspect_primary_weapon(unit, now, slot.spec, slot.fire)
+  var wantSoftShell = false
+  if slot.perceive.hasClearLos && !!slot.perceive.targetEid && !slot.perceive.targetIsAir
+    let tgtIdx = wto_world_find_unit(world, slot.perceive.targetEid)
+    if tgtIdx >= 0
+      wantSoftShell = world.units[tgtIdx].isLightTag || world.units[tgtIdx].halfWid < 1.35
+  wto_inspect_primary_weapon(unit, now, slot.spec, wantSoftShell, slot.fire)
   var muzzlePos = unit.pos + float3(0.0, 1.95, 0.0)
   var liveBarrelDir = unit.unitTm[0]
   let _preSample = wto_sample_turret_muzzle(unit, slot.fire.turretNo, muzzlePos, liveBarrelDir)
