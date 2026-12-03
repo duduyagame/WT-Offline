@@ -81,6 +81,17 @@ export interface GroundAiConfig {
     readonly tacticalReverseDistM: number;
     readonly tacticalReverseMaxSec: number;
   };
+  readonly perception: {
+    readonly foliageTransparency: number;
+    readonly nearSpotRangeM: number;
+    readonly firingSpotRangeM: number;
+    readonly fastSpotSec: number;
+    readonly normalSpotSec: number;
+    readonly farSpotSec: number;
+    readonly decayPerSec: number;
+    readonly frontConeHalfDeg: number;
+    readonly peripheralCloseM: number;
+  };
   readonly tactics: {
     readonly visionRangeM: number;
     readonly visionFovDeg: number;
@@ -94,13 +105,24 @@ export interface GroundAiConfig {
   };
   readonly fireControl: {
     readonly maxEngageRangeM: number;
+    readonly closeRangeM: number;
+    readonly midRangeM: number;
+    readonly longRangeM: number;
+    readonly midSlowSpeedRatio: number;
+    readonly midSlowMaxMps: number;
+    readonly stopSpeedMaxMps: number;
+    readonly longRangeWindowSec: number;
     readonly baseAlignDeg: number;
     readonly closeHitRadiusM: number;
     readonly barrelSettleDegSec: number;
+    readonly closeSettleHoldSec: number;
     readonly settleHoldSec: number;
     readonly unstabilizedStopSpeedMps: number;
     readonly stabilizedCreepSpeedMps: number;
     readonly friendlyCorridorM: number;
+    readonly ballisticStepMaxM: number;
+    readonly ballisticSweepRadiusM: number;
+    readonly maxPreFireChecksPerTick: number;
   };
   readonly diagnostics: {
     readonly telemetry: boolean;
@@ -204,6 +226,15 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_NAV_UNSTICK_REV_SEC', 'float', c.navigation.unstickReverseSec],
     ['WTO_AI_NAV_TAC_REV_DIST_M', 'float', c.navigation.tacticalReverseDistM],
     ['WTO_AI_NAV_TAC_REV_MAX_SEC', 'float', c.navigation.tacticalReverseMaxSec],
+    ['WTO_AI_PERC_FOLIAGE_TRANS', 'float', c.perception.foliageTransparency],
+    ['WTO_AI_PERC_NEAR_SPOT_M', 'float', c.perception.nearSpotRangeM],
+    ['WTO_AI_PERC_FIRING_SPOT_M', 'float', c.perception.firingSpotRangeM],
+    ['WTO_AI_PERC_FAST_SPOT_SEC', 'float', c.perception.fastSpotSec],
+    ['WTO_AI_PERC_NORMAL_SPOT_SEC', 'float', c.perception.normalSpotSec],
+    ['WTO_AI_PERC_FAR_SPOT_SEC', 'float', c.perception.farSpotSec],
+    ['WTO_AI_PERC_DECAY_PER_SEC', 'float', c.perception.decayPerSec],
+    ['WTO_AI_PERC_FRONT_CONE_DEG', 'float', c.perception.frontConeHalfDeg],
+    ['WTO_AI_PERC_PERIPH_CLOSE_M', 'float', c.perception.peripheralCloseM],
     ['WTO_AI_TACTICS_VISION_RANGE_M', 'float', c.tactics.visionRangeM],
     ['WTO_AI_TACTICS_VISION_FOV_DEG', 'float', c.tactics.visionFovDeg],
     ['WTO_AI_TACTICS_PERIPHERAL_RANGE_M', 'float', c.tactics.peripheralRangeM],
@@ -214,13 +245,24 @@ function collectConfigEntries(c: GroundAiConfig): readonly DasEntry[] {
     ['WTO_AI_TACTICS_STICKY_SEC', 'float', c.tactics.targetStickinessSec],
     ['WTO_AI_TACTICS_PEEK_COOLDOWN_SEC', 'float', c.tactics.peekCooldownSec],
     ['WTO_AI_FC_MAX_RANGE_M', 'float', c.fireControl.maxEngageRangeM],
+    ['WTO_AI_FC_CLOSE_RANGE_M', 'float', c.fireControl.closeRangeM],
+    ['WTO_AI_FC_MID_RANGE_M', 'float', c.fireControl.midRangeM],
+    ['WTO_AI_FC_LONG_RANGE_M', 'float', c.fireControl.longRangeM],
+    ['WTO_AI_FC_MID_SLOW_RATIO', 'float', c.fireControl.midSlowSpeedRatio],
+    ['WTO_AI_FC_MID_SLOW_MAX_MPS', 'float', c.fireControl.midSlowMaxMps],
+    ['WTO_AI_FC_STOP_SPEED_MAX_MPS', 'float', c.fireControl.stopSpeedMaxMps],
+    ['WTO_AI_FC_LONG_WINDOW_SEC', 'float', c.fireControl.longRangeWindowSec],
     ['WTO_AI_FC_BASE_ALIGN_DEG', 'float', c.fireControl.baseAlignDeg],
     ['WTO_AI_FC_CLOSE_HIT_RADIUS_M', 'float', c.fireControl.closeHitRadiusM],
     ['WTO_AI_FC_BARREL_SETTLE_DEG_SEC', 'float', c.fireControl.barrelSettleDegSec],
+    ['WTO_AI_FC_CLOSE_SETTLE_HOLD_SEC', 'float', c.fireControl.closeSettleHoldSec],
     ['WTO_AI_FC_SETTLE_HOLD_SEC', 'float', c.fireControl.settleHoldSec],
     ['WTO_AI_FC_UNSTAB_STOP_MPS', 'float', c.fireControl.unstabilizedStopSpeedMps],
     ['WTO_AI_FC_STAB_CREEP_MPS', 'float', c.fireControl.stabilizedCreepSpeedMps],
     ['WTO_AI_FC_FRIENDLY_CORRIDOR_M', 'float', c.fireControl.friendlyCorridorM],
+    ['WTO_AI_FC_BALLISTIC_STEP_M', 'float', c.fireControl.ballisticStepMaxM],
+    ['WTO_AI_FC_BALLISTIC_SWEEP_R_M', 'float', c.fireControl.ballisticSweepRadiusM],
+    ['WTO_AI_FC_MAX_CHECKS_PER_TICK', 'int', c.fireControl.maxPreFireChecksPerTick],
     ['WTO_AI_DIAG_TELEMETRY', 'bool', c.diagnostics.telemetry],
     ['WTO_AI_DIAG_INTERVAL_SEC', 'float', c.diagnostics.telemetryIntervalSec],
   ];

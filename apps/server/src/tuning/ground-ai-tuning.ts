@@ -39,6 +39,7 @@ export function readGroundAiTuning(reader: TuningReader): GroundAiTuning {
     crowd: readCrowdSection(reader.object('crowd')),
     terrain: readTerrainSection(reader.object('terrain')),
     navigation: readNavigationSection(reader.object('navigation')),
+    perception: readPerceptionSection(reader.object('perception')),
     tactics: readTacticsSection(reader.object('tactics')),
     fireControl: readFireControlSection(reader.object('fireControl')),
     diagnostics: {
@@ -174,6 +175,20 @@ function readNavigationSection(nav: TuningReader): GroundAiTuning['navigation'] 
   };
 }
 
+function readPerceptionSection(perc: TuningReader): GroundAiTuning['perception'] {
+  return {
+    foliageTransparency: perc.number('foliageTransparency', { min: 0.001, max: 1.0 }),
+    nearSpotRangeM: perc.number('nearSpotRangeM', { min: 20, max: 250 }),
+    firingSpotRangeM: perc.number('firingSpotRangeM', { min: 150, max: 1500 }),
+    fastSpotSec: perc.number('fastSpotSec', { min: 0.05, max: 1.5 }),
+    normalSpotSec: perc.number('normalSpotSec', { min: 0.1, max: 3.0 }),
+    farSpotSec: perc.number('farSpotSec', { min: 0.3, max: 6.0 }),
+    decayPerSec: perc.number('decayPerSec', { min: 0.2, max: 10.0 }),
+    frontConeHalfDeg: perc.number('frontConeHalfDeg', { min: 10, max: 90 }),
+    peripheralCloseM: perc.number('peripheralCloseM', { min: 30, max: 250 }),
+  };
+}
+
 function readTacticsSection(tactics: TuningReader): GroundAiTuning['tactics'] {
   return {
     visionRangeM: tactics.number('visionRangeM', { min: 200, max: 3500 }),
@@ -189,14 +204,31 @@ function readTacticsSection(tactics: TuningReader): GroundAiTuning['tactics'] {
 }
 
 function readFireControlSection(fc: TuningReader): GroundAiTuning['fireControl'] {
+  const closeRangeM = fc.number('closeRangeM', { min: 30, max: 250 });
+  const midRangeM = fc.number('midRangeM', { min: 100, max: 600 });
+  const longRangeM = fc.number('longRangeM', { min: 300, max: 1500 });
+  if (midRangeM <= closeRangeM || longRangeM <= midRangeM) {
+    throw new TuningError('tuning file ground-ai.jsonc: fireControl ranges must satisfy closeRangeM < midRangeM < longRangeM');
+  }
   return {
     maxEngageRangeM: fc.number('maxEngageRangeM', { min: 150, max: 3000 }),
+    closeRangeM,
+    midRangeM,
+    longRangeM,
+    midSlowSpeedRatio: fc.number('midSlowSpeedRatio', { min: 0.1, max: 1.0 }),
+    midSlowMaxMps: fc.number('midSlowMaxMps', { min: 1.0, max: 15.0 }),
+    stopSpeedMaxMps: fc.number('stopSpeedMaxMps', { min: 0.1, max: 2.0 }),
+    longRangeWindowSec: fc.number('longRangeWindowSec', { min: 1.0, max: 15.0 }),
     baseAlignDeg: fc.number('baseAlignDeg', { min: 0.1, max: 3.0 }),
     closeHitRadiusM: fc.number('closeHitRadiusM', { min: 0.25, max: 2.2 }),
     barrelSettleDegSec: fc.number('barrelSettleDegSec', { min: 0.2, max: 12.0 }),
+    closeSettleHoldSec: fc.number('closeSettleHoldSec', { min: 0.02, max: 0.5 }),
     settleHoldSec: fc.number('settleHoldSec', { min: 0.05, max: 1.5 }),
     unstabilizedStopSpeedMps: fc.number('unstabilizedStopSpeedMps', { min: 0.1, max: 3.0 }),
     stabilizedCreepSpeedMps: fc.number('stabilizedCreepSpeedMps', { min: 1.5, max: 15.0 }),
     friendlyCorridorM: fc.number('friendlyCorridorM', { min: 1.0, max: 10.0 }),
+    ballisticStepMaxM: fc.number('ballisticStepMaxM', { min: 5.0, max: 80.0 }),
+    ballisticSweepRadiusM: fc.number('ballisticSweepRadiusM', { min: 0.02, max: 0.5 }),
+    maxPreFireChecksPerTick: fc.int('maxPreFireChecksPerTick', { min: 1, max: 16 }),
   };
 }

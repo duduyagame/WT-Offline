@@ -17,6 +17,7 @@ require HeavyVehicleModel
 require Weapon
 require %game.utils.utils_common
 require %appGame.wtoai.wto_ai_math_common
+require %appGame.wtoai.wto_ai_combat_types_common
 require %appGame.wtoai.wto_ai_types_common
 
 [never_inline]
@@ -66,6 +67,35 @@ def private wto_parse_turret_limits(turretBlk : DataBlock const?; var spec : Wto
     spec.maxPitchDeg = clamp(maxPitch, 8.0, 88.0)
 
 [never_inline]
+def private wto_record_shell_block(bBlk : DataBlock const&; var spec : WtoVehicleSpec&; isDefault : bool)
+  let spd = bBlk |> datablock_getReal("speed", 0.0)
+  if spd <= 80.0 || spd >= 2600.0
+    return
+  let cx = clamp(bBlk |> datablock_getReal("Cx", 0.35), 0.05, 1.5)
+  let mass = clamp(bBlk |> datablock_getReal("mass", 10.0), 0.05, 250.0)
+  let rawCal = bBlk |> datablock_getReal("ballisticCaliber", 0.0)
+  let cal = clamp(rawCal > 0.002 ? rawCal : bBlk |> datablock_getReal("caliber", 0.09), 0.005, 0.4)
+  if isDefault && spec.shellCount == 0
+    spec.muzzleSpeedMps = spd
+    spec.shellDragCx = cx
+    spec.shellMassKg = mass
+    spec.shellCaliberM = cal
+  let bName = bBlk |> datablock_getStr("bulletName", "")
+  if empty(bName) || spec.shellCount >= WTO_MAX_SHELL_PROFILES
+    return
+  let h = ecs_hash(bName)
+  for i in range(spec.shellCount)
+    if spec.shells[i].nameHash == h
+      return
+  let idx = spec.shellCount
+  spec.shells[idx].nameHash = h
+  spec.shells[idx].speedMps = spd
+  spec.shells[idx].dragCx = cx
+  spec.shells[idx].massKg = mass
+  spec.shells[idx].caliberM = cal
+  spec.shellCount = idx + 1
+
+[never_inline]
 def private wto_parse_weapon_blk(weapBlkPath : string; var spec : WtoVehicleSpec&)
   if empty(weapBlkPath) || find(weapBlkPath, "dummy_weapon") >= 0
     return
@@ -76,17 +106,12 @@ def private wto_parse_weapon_blk(weapBlkPath : string; var spec : WtoVehicleSpec
     if isRocket && !isCannon
       return
     spec.isAutocannonBelt = isBelt
-    var bestSpd = 0.0
-    var bestCx = spec.shellDragCx
+    spec.shellCount = 0
     datablock_for_each_block(wBlk, "bullet") <| $(bBlk)
-      let spd = bBlk |> datablock_getReal("speed", 0.0)
-      let cx = bBlk |> datablock_getReal("Cx", 0.35)
-      if spd > bestSpd && spd < 2400.0
-        bestSpd = spd
-        bestCx = clamp(cx, 0.05, 1.5)
-    if bestSpd > 80.0
-      spec.muzzleSpeedMps = bestSpd
-      spec.shellDragCx = bestCx
+      wto_record_shell_block(bBlk, spec, true)
+    datablock_for_each_block(wBlk) <| $(subBlk)
+      datablock_for_each_block(subBlk, "bullet") <| $(bBlk)
+        wto_record_shell_block(bBlk, spec, false)
 
 [never_inline]
 def private wto_parse_unit_blk(className : string; isLightTag : bool; var spec : WtoVehicleSpec&) : bool

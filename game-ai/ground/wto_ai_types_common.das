@@ -5,6 +5,7 @@ module wto_ai_types_common shared
 
 require ecs
 require %appGame.wtoai.wto_ai_order_common
+require %appGame.wtoai.wto_ai_combat_types_common
 
 let public WTO_MAX_BOTS = 64
 let public WTO_MAX_UNITS = 96
@@ -46,6 +47,10 @@ struct public WtoVehicleSpec
   turretPitchSpd : float = 8.0
   muzzleSpeedMps : float = 880.0
   shellDragCx : float = 0.35
+  shellMassKg : float = 10.0
+  shellCaliberM : float = 0.09
+  shellCount : int = 0
+  shells : WtoShellProfile[12]
   isAutocannonBelt : bool = false
   isPureLauncher : bool = false
   halfLen : float = 3.4
@@ -153,22 +158,6 @@ struct public WtoCrowdSummary
   disperseEvents : int = 0
 
 [safe_when_uninitialized]
-struct public WtoPerceiveState
-  targetEid : EntityId = INVALID_ENTITY_ID
-  targetIsAir : bool = false
-  hasClearLos : bool = false
-  knownPos : float3 = float3(0.0, 0.0, 0.0)
-  smoothedVel : float3 = float3(0.0, 0.0, 0.0)
-  lastSeenAt : float = -100.0
-  lockedEid : EntityId = INVALID_ENTITY_ID
-  lockedUntil : float = -100.0
-  alertYawRad : float = 0.0
-  alertUntil : float = -100.0
-  lastDamagedAt : float = -100.0
-  lastOffenderEid : EntityId = INVALID_ENTITY_ID
-  lastRadioSentAt : float = -100.0
-
-[safe_when_uninitialized]
 struct public WtoTacticsState
   posture : int = 0
   moveGoal : float3 = float3(0.0, 0.0, 0.0)
@@ -244,31 +233,6 @@ struct public WtoDriveState
   prevThr : float = 0.0
   prevStr : float = 0.0
   lastVFwd : float = 0.0
-
-[safe_when_uninitialized]
-struct public WtoFireState
-  turretNo : int = -1
-  gunReady : bool = false
-  reloading : bool = false
-  gunDamaged : bool = false
-  pitchBlocked : bool = false
-  pitchClampSec : float = 0.0
-  cmdYawDeg : float = 0.0
-  cmdPitchDeg : float = 0.0
-  curYawDeg : float = 0.0
-  curPitchDeg : float = 0.0
-  prevPitchDeg : float = 0.0
-  servoInit : bool = false
-  prevBarrelDir : float3 = float3(1.0, 0.0, 0.0)
-  prevBarrelAt : float = -100.0
-  barrelOmegaDegSec : float = 0.0
-  settleHoldSec : float = 0.0
-  lastAligned : bool = false
-  lastAimErrDeg : float = 0.0
-  lastShotAt : float = -100.0
-  shotCount : int = 0
-  shotErrSumDeg : float = 0.0
-  maxShotErrDeg : float = 0.0
 
 [safe_when_uninitialized]
 struct public WtoBotSlot

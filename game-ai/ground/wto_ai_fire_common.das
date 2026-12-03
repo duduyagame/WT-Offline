@@ -1,11 +1,5 @@
-// Deterministic custom fire-control & ballistics actuator:
-// - Keeps stock C++ ground inaccuracy ("attack_target" sway & target list bloat) locked out via
-//   "dont_aim", yielding only for SPAA vs aircraft or missile-only vehicles;
-// - Reads authoritative `gun.isReadyToShoot`, `gun.currentLoadedAmmoCount`, and live muzzle
-//   `weapon_calcShootTm` transform (`gunTm[3]` muzzle position, `gunTm[0]` barrel vector);
-// - Solves ballistic elevation & smoothed velocity lead via `Ballistics::calculate_arc_low_start_dir`;
-// - Enforces strict barrel angular-velocity settle (`settleHoldSec`) + friendly corridor safety
-//   before triggering `unit_single_shot`.
+// Turret servo, active loaded-shell inspection, and ballistic aim solver.
+// All ground weapon firing goes exclusively through wto_fire_gate_try_shoot.
 options indenting = 2
 options no_global_heap = true
 module wto_ai_fire_common shared
@@ -13,6 +7,7 @@ module wto_ai_fire_common shared
 require ecs
 require app
 require math
+require strings
 require DagorMath
 require Mission
 require Unit
@@ -22,9 +17,9 @@ require Ballistics
 require %game.utils.utils_common
 require %appGame.wtoai.wto_ai_config_common
 require %appGame.wtoai.wto_ai_math_common
+require %appGame.wtoai.wto_ai_combat_types_common
 require %appGame.wtoai.wto_ai_types_common
-require %appGame.wtoai.wto_ai_terrain_common
-require %appGame.wtoai.wto_ai_world_common
+require %appGame.wtoai.wto_ai_fire_gate_common
 
 [never_inline]
 def private wto_world_to_hull_deg(worldDir, hullFwd, hullUp, hullLeft : float3;
@@ -52,7 +47,34 @@ def private wto_hull_deg_to_world(yawDeg, pitchDeg : float; hullFwd, hullUp, hul
   return l > 1.0e-5 ? (dir / l) : hullFwd
 
 [never_inline]
-def private wto_inspect_primary_weapon(unit : Unit const?; var fc : WtoFireState&)
+def private wto_sync_active_shell(gun : WTGun const?; spec : WtoVehicleSpec const&; var fc : WtoFireState&)
+  if gun == null
+    return
+  let chosenIdx = int(gun.chosenBulletType)
+  if fc.loadedBulletIdx == chosenIdx && fc.activeSpeedMps > 80.0
+    return
+  fc.loadedBulletIdx = chosenIdx
+  fc.activeSpeedMps = spec.muzzleSpeedMps
+  fc.activeDragCx = spec.shellDragCx
+  fc.activeMassKg = spec.shellMassKg
+  fc.activeCaliberM = spec.shellCaliberM
+  if chosenIdx >= 0 && chosenIdx < length(gun.properties.bulletSets)
+    assume bs = gun.properties.bulletSets[chosenIdx]
+    if length(bs.bullet) > 0 && bs.bullet[0] != null
+      let bName = bs.bullet[0].getName
+      if !empty(bName)
+        let h = ecs_hash(bName)
+        for i in range(spec.shellCount)
+          if spec.shells[i].nameHash == h
+            fc.activeSpeedMps = spec.shells[i].speedMps
+            fc.activeDragCx = spec.shells[i].dragCx
+            fc.activeMassKg = spec.shells[i].massKg
+            fc.activeCaliberM = spec.shells[i].caliberM
+            return
+
+[never_inline]
+def private wto_inspect_primary_weapon(unit : Unit const?; now : float;
+                                       spec : WtoVehicleSpec const&; var fc : WtoFireState&)
   fc.turretNo = -1
   fc.gunReady = false
   fc.reloading = false
@@ -61,12 +83,21 @@ def private wto_inspect_primary_weapon(unit : Unit const?; var fc : WtoFireState
     return
   var anyGun = false
   var anyAlive = false
-  var anyLoaded = false
+  var anyReserve = false
+  var totalLoaded = 0
   foreach_primary_gun(unit.weap.Weapons) <| $(weapon)
-    if weapon == null || weapon.isDummyGun || weapon.prop.launcher
+    if weapon == null || weapon.isDummyGun
       return
     let gun = as_gun(weapon)
     if gun == null
+      if weapon.prop.launcher && weapon.countBullets > 0
+        anyGun = true
+        anyAlive = true
+        anyReserve = true
+        if fc.turretNo < 0
+          fc.turretNo = weapon.turretNo
+        fc.gunReady = true
+        totalLoaded += weapon.countBullets
       return
     anyGun = true
     if gun.isInoperable
@@ -74,49 +105,33 @@ def private wto_inspect_primary_weapon(unit : Unit const?; var fc : WtoFireState
     anyAlive = true
     if fc.turretNo < 0
       fc.turretNo = weapon.turretNo
+      wto_sync_active_shell(gun, spec, fc)
     if gun.isReadyToShoot
       fc.gunReady = true
+    totalLoaded += max(0, gun.currentLoadedAmmoCount)
     if gun.currentLoadedAmmoCount > 0 || gun.currentBulletSet.bulletsCount > 0 || weapon.countBullets > 0
-      anyLoaded = true
+      anyReserve = true
   fc.gunDamaged = anyGun && !anyAlive
-  fc.reloading = anyAlive && !fc.gunReady && anyLoaded
+  fc.reloading = anyAlive && !fc.gunReady && anyReserve
+  if fc.pendingShotConfirm
+    if (fc.prevLoadedAmmo >= 0 && totalLoaded < fc.prevLoadedAmmo) || !fc.gunReady
+      fc.shotCount++
+      fc.pendingShotConfirm = false
+    elif (now - fc.pendingShotAt) > 0.35
+      fc.pendingShotConfirm = false
+  fc.prevLoadedAmmo = totalLoaded
 
 [never_inline]
-def private wto_friendly_corridor_clear(world : WtoWorldSnap const&; selfEid : EntityId;
-                                        army : int; muzzlePos, aimPos : float3) : bool
-  let delta = aimPos - muzzlePos
-  let segLen = length(delta)
-  if segLen < 4.0
-    return true
-  let dir = delta / segLen
-  for i in range(world.unitCount)
-    assume u = world.units[i]
-    if !u.isAlive || !u.isGround || u.army != army || u.eid == selfEid
-      continue
-    let core = u.pos + float3(0.0, 1.3, 0.0)
-    let along = dot(core - muzzlePos, dir)
-    if along <= 1.5 || along >= segLen - 1.5
-      continue
-    let clearR = WTO_AI_FC_FRIENDLY_CORRIDOR_M + u.halfWid
-    if length_sq(core - (muzzlePos + dir * along)) < clearR * clearR
-      return false
-  return true
-
-[never_inline]
-def private wto_solve_ballistic_aim(muzzlePos : float3; myVel : float3; slot : WtoBotSlot const&;
-                                    tgtPos : float3; var outAimPt, outWishDir : float3&) : float
-  // Prefer center-of-mass (+1.25m); shift up to turret (+1.85m) when lower hull is terrain-masked!
-  var aimPt = tgtPos + float3(0.0, 1.25, 0.0)
-  if !wto_terrain_los_clear(muzzlePos, aimPt)
-    aimPt = tgtPos + float3(0.0, 1.88, 0.0)
-  let rawDist = length(aimPt - muzzlePos)
-  let dragLoss = clamp(slot.spec.shellDragCx * 0.00011 * rawDist, 0.0, 0.28)
-  let vEff = max(180.0, slot.spec.muzzleSpeedMps * (1.0 - dragLoss))
-  var leadPt = aimPt
+def private wto_solve_ballistic_aim(muzzlePos, myVel : float3; slot : WtoBotSlot const&;
+                                    aimBase : float3; var outAimPt, outWishDir : float3&) : float
+  let rawDist = length(aimBase - muzzlePos)
+  let dragLoss = clamp(slot.fire.activeDragCx * 0.00011 * rawDist, 0.0, 0.28)
+  let vEff = max(120.0, slot.fire.activeSpeedMps * (1.0 - dragLoss))
+  var leadPt = aimBase
   for _iter in range(2)
     let tof = clamp(length(leadPt - muzzlePos) / vEff, 0.0, 3.2)
-    let selfComp = slot.spec.hasVertStab ? (myVel * (tof * 0.15)) : float3(0.0, 0.0, 0.0)
-    leadPt = aimPt + slot.perceive.smoothedVel * tof - selfComp
+    let selfComp = myVel * (tof * 0.85)
+    leadPt = aimBase + slot.perceive.smoothedVel * tof - selfComp
   outAimPt = leadPt
   var arcDir = float3(0.0, 0.0, 0.0)
   if calculate_arc_low_start_dir(muzzlePos, leadPt, vEff, arcDir) && length_sq(arcDir) > 0.25
@@ -148,7 +163,7 @@ def private wto_sample_turret_muzzle(unit : Unit const?; turretNo : int;
   return false
 
 [never_inline]
-def private wto_drive_turret_and_sample_barrel(var unit : Unit?; dt : float; now : float;
+def private wto_drive_turret_and_sample_barrel(var unit : Unit?; dt, now : float;
                                                wishYawDeg, wishPitchDeg : float;
                                                var slot : WtoBotSlot&;
                                                var outMuzzlePos, outLiveDir : float3&)
@@ -173,10 +188,10 @@ def private wto_drive_turret_and_sample_barrel(var unit : Unit?; dt : float; now
       fc.pitchClampSec = max(0.0, fc.pitchClampSec - dtStep * 2.5)
       if fc.pitchClampSec <= 0.05
         fc.pitchBlocked = false
-    let maxYawStep = max(24.0, slot.spec.turretYawSpd * 1.35) * dtStep
-    let maxPitchStep = max(10.0, slot.spec.turretPitchSpd * 1.45) * dtStep
-    let yawDelta = clamp(wto_wrap_deg(wishYawDeg - fc.curYawDeg), -maxYawStep * 3.0, maxYawStep * 3.0)
-    let pitchDelta = clamp(wishPitchDeg - fc.curPitchDeg, -maxPitchStep * 3.0, maxPitchStep * 3.0)
+    let maxYawStep = max(24.0, slot.spec.turretYawSpd * 1.1) * dtStep
+    let maxPitchStep = max(10.0, slot.spec.turretPitchSpd * 1.1) * dtStep
+    let yawDelta = clamp(wto_wrap_deg(wishYawDeg - fc.curYawDeg), -maxYawStep, maxYawStep)
+    let pitchDelta = clamp(wishPitchDeg - fc.curPitchDeg, -maxPitchStep, maxPitchStep)
     fc.cmdYawDeg = wto_wrap_deg(fc.curYawDeg + yawDelta)
     fc.cmdPitchDeg = clamp(fc.curPitchDeg + pitchDelta, slot.spec.minPitchDeg - 2.0, slot.spec.maxPitchDeg + 2.0)
     turret.yawLim = fc.cmdYawDeg
@@ -196,56 +211,20 @@ def private wto_drive_turret_and_sample_barrel(var unit : Unit?; dt : float; now
   fc.prevBarrelAt = now
 
 [never_inline]
-def private wto_try_delegate_stock_fire(var unit : Unit?; var gm : IGroundModel?; slot : WtoBotSlot const&) : bool
-  if !slot.tactics.spaaYieldAir && !(slot.spec.isPureLauncher && slot.perceive.hasClearLos && !!slot.perceive.targetEid)
-    return false
-  if gm != null
-    *gm |> set_check_visibility_target(true)
-    *gm |> set_ignore_stop_for_fire(slot.tactics.spaaYieldAir)
-    if slot.spec.isPureLauncher
-      var tgtU = get_unit_by_eid(slot.perceive.targetEid)
-      if tgtU != null && tgtU.isAlive
-        add_unit_for_target(*gm, tgtU)
-  set_unit_attack_type(unit, "attack_target")
-  return true
-
-[never_inline]
-def private wto_try_pull_trigger(world : WtoWorldSnap const&; var unit : Unit?;
-                                 now, dt, distToTgt : float; muzzlePos, aimPt, liveDir, wishDir : float3;
-                                 var slot : WtoBotSlot&)
-  assume fc = slot.fire
-  let aimErrDeg = acos(clamp(dot(liveDir, wishDir), -1.0, 1.0)) * WTO_RAD_TO_DEG
-  fc.lastAimErrDeg = aimErrDeg
-  let allowErrDeg = clamp(atan2(WTO_AI_FC_CLOSE_HIT_RADIUS_M, max(distToTgt, 6.0)) * WTO_RAD_TO_DEG, WTO_AI_FC_BASE_ALIGN_DEG, 2.4)
-  let chassisStable = slot.spec.hasVertStab || length(unit.vel) <= WTO_AI_FC_UNSTAB_STOP_MPS || distToTgt < 22.0
-  let settled = aimErrDeg <= allowErrDeg && fc.barrelOmegaDegSec <= WTO_AI_FC_BARREL_SETTLE_DEG_SEC && chassisStable
-  fc.lastAligned = settled
-  fc.settleHoldSec = settled ? (fc.settleHoldSec + clamp(dt, 0.005, 0.10)) : max(0.0, fc.settleHoldSec - dt * 2.0)
-
-  let minCadence = slot.spec.isAutocannonBelt ? 0.12 : 0.65
-  if !fc.gunReady || fc.settleHoldSec < WTO_AI_FC_SETTLE_HOLD_SEC || (now - fc.lastShotAt) < minCadence
-    return
-  if wto_terrain_hard_ray(muzzlePos, liveDir, min(distToTgt - 1.5, 45.0)) < min(distToTgt - 2.0, 42.0)
-    return
-  if !wto_friendly_corridor_clear(world, slot.eid, slot.army, muzzlePos, aimPt)
-    return
-  unit_single_shot(unit, int(WeaponTriggerGroups.TRIGGER_GROUP_PRIMARY))
-  fc.lastShotAt = now
-  fc.shotCount++
-  fc.shotErrSumDeg += aimErrDeg
-  fc.maxShotErrDeg = max(fc.maxShotErrDeg, aimErrDeg)
-  if !slot.spec.isAutocannonBelt
-    fc.settleHoldSec = 0.0
-
-[never_inline]
 def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
-                           now, dt : float; var slot : WtoBotSlot&)
+                           now, dt : float; var slot : WtoBotSlot&; var fireBudget : int&)
   if !WTO_AI_LAYER_FIRE_CONTROL || unit == null || unit.weap == null
     return
-  if wto_try_delegate_stock_fire(unit, as_gm(unit), slot)
+  // SPAA vs aircraft only delegates to stock air-target fire control (never ground targets).
+  if slot.tactics.spaaYieldAir
+    var gm = as_gm(unit)
+    if gm != null
+      *gm |> set_check_visibility_target(true)
+      *gm |> set_ignore_stop_for_fire(true)
+    set_unit_attack_type(unit, "attack_target")
     return
   set_unit_attack_type(unit, "dont_aim")
-  wto_inspect_primary_weapon(unit, slot.fire)
+  wto_inspect_primary_weapon(unit, now, slot.spec, slot.fire)
   var muzzlePos = unit.pos + float3(0.0, 1.95, 0.0)
   var liveBarrelDir = unit.unitTm[0]
   let _preSample = wto_sample_turret_muzzle(unit, slot.fire.turretNo, muzzlePos, liveBarrelDir)
@@ -257,7 +236,7 @@ def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
   let engageValid = (slot.perceive.hasClearLos && !!slot.perceive.targetEid && !slot.perceive.targetIsAir &&
     !(slot.spec.role == WTO_ROLE_SPAA && slot.tactics.posture == WTO_POSTURE_RETREAT))
   if engageValid
-    distToTgt = wto_solve_ballistic_aim(muzzlePos, unit.vel, slot, slot.perceive.knownPos, aimPt, wishWorldDir)
+    distToTgt = wto_solve_ballistic_aim(muzzlePos, unit.vel, slot, slot.perceive.visibleAimPt, aimPt, wishWorldDir)
   elif !!slot.perceive.targetEid && (now - slot.perceive.lastSeenAt) <= WTO_AI_TACTICS_MEMORY_TTL_SEC
     wishWorldDir = normalize((slot.perceive.knownPos + float3(0.0, 1.4, 0.0)) - muzzlePos)
   elif now < slot.perceive.alertUntil
@@ -271,4 +250,5 @@ def public wto_fire_update(world : WtoWorldSnap const&; var unit : Unit?;
     slot.fire.settleHoldSec = 0.0
     slot.fire.lastAligned = false
     return
-  wto_try_pull_trigger(world, unit, now, dt, distToTgt, muzzlePos, aimPt, liveBarrelDir, wishWorldDir, slot)
+  let distXZ = sqrt(wto_xz_dist_sq(unit.pos, slot.perceive.knownPos))
+  wto_fire_gate_try_shoot(world, unit, now, dt, distXZ, muzzlePos, aimPt, liveBarrelDir, wishWorldDir, slot, fireBudget)

@@ -95,6 +95,19 @@
     "tacticalReverseMaxSec": 9.5
   },
 
+  // Exposure-based visual perception (offline values; foliageTransparency matches stock infantry AI).
+  "perception": {
+    "foliageTransparency": 0.01,
+    "nearSpotRangeM": 90.0,
+    "firingSpotRangeM": 650.0,
+    "fastSpotSec": 0.25,
+    "normalSpotSec": 0.60,
+    "farSpotSec": 1.45,
+    "decayPerSec": 1.5,
+    "frontConeHalfDeg": 30.0,
+    "peripheralCloseM": 100.0
+  },
+
   "tactics": {
     "visionRangeM": 1250.0,
     "visionFovDeg": 115.0,
@@ -108,14 +121,25 @@
   },
 
   "fireControl": {
-    "maxEngageRangeM": 1350.0,
+    "maxEngageRangeM": 1250.0,
+    "closeRangeM": 100.0,
+    "midRangeM": 300.0,
+    "longRangeM": 800.0,
+    "midSlowSpeedRatio": 0.45,
+    "midSlowMaxMps": 5.5,
+    "stopSpeedMaxMps": 0.45,
+    "longRangeWindowSec": 4.0,
     "baseAlignDeg": 0.42,
     "closeHitRadiusM": 0.85,
     "barrelSettleDegSec": 1.8,
-    "settleHoldSec": 0.2,
+    "closeSettleHoldSec": 0.08,
+    "settleHoldSec": 0.20,
     "unstabilizedStopSpeedMps": 0.45,
     "stabilizedCreepSpeedMps": 5.5,
-    "friendlyCorridorM": 3.2
+    "friendlyCorridorM": 3.2,
+    "ballisticStepMaxM": 25.0,
+    "ballisticSweepRadiusM": 0.12,
+    "maxPreFireChecksPerTick": 2
   },
 
   "diagnostics": {

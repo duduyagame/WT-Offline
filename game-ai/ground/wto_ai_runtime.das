@@ -22,6 +22,7 @@ require %game.events
 require %game.unit.unit_events
 require %appGame.wtoai.wto_ai_config_common
 require %appGame.wtoai.wto_ai_order_common
+require %appGame.wtoai.wto_ai_combat_types_common
 require %appGame.wtoai.wto_ai_types_common
 require %appGame.wtoai.wto_ai_specs_common
 require %appGame.wtoai.wto_ai_world_common
@@ -39,6 +40,7 @@ var private g_last_world_frame : float = -1.0
 var private g_next_cmd_at : float = 0.0
 var private g_cmd_dirty : bool = true
 var private g_last_zone_ver : int = -1
+var private g_fire_budget : int = 0
 var private g_next_diag_at : float = 0.0
 
 def private wto_any_layer_active() : bool
@@ -189,16 +191,19 @@ def wto_ai_unit_cleanup_es(evt : Event; eid : EntityId)
     g_cmd_dirty = true
 
 [es(tag=server)]
-def wto_ai_unit_damage_es(evt : EventUnitDamage; eid : EntityId)
+def wto_ai_unit_damage_es(evt : EventUnitDamage; eid : EntityId; unit__ref : UnitRef)
   if !wto_any_layer_active() || !WTO_AI_LAYER_TACTICS
     return
   let idx = wto_find_slot(eid)
   let offEid = evt.offender.eid
-  if idx < 0 || !offEid || offEid == eid
+  let u = unit__ref.unit
+  if idx < 0 || u == null || !offEid || offEid == eid
     return
   let offUnitIdx = wto_world_find_unit(g_world, offEid)
   if offUnitIdx >= 0 && g_world.units[offUnitIdx].army == g_bots[idx].army
     return
+  let imp = evt.pos - u.pos
+  g_bots[idx].perceive.lastHitYawRad = (imp.x * imp.x + imp.z * imp.z) > 0.04 ? atan2(imp.z, imp.x) : atan2(u.unitTm[0].z, u.unitTm[0].x)
   g_bots[idx].perceive.lastDamagedAt = float(get_app().usefulTotalTime)
   g_bots[idx].perceive.lastOffenderEid = offEid
 
@@ -209,6 +214,7 @@ def wto_ai_world_tick_es(act : UpdateStageInfoAct)
   if abs(act.curTime - g_last_world_frame) <= 1.0e-4
     return
   g_last_world_frame = act.curTime
+  g_fire_budget = WTO_AI_FC_MAX_CHECKS_PER_TICK
   let now = float(get_app().usefulTotalTime)
   if g_world.valid && now < g_world.time - 1.0
     wto_reset_runtime()
@@ -257,7 +263,7 @@ def wto_ai_pipeline_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref :
   if now >= slot.nextNavAt
     slot.nextNavAt = now + WTO_AI_NAV_TICK_SEC
     wto_nav_update(g_world, now, unit.pos, unit.unitTm[0], slot)
-  wto_fire_update(g_world, unit, now, act.dt, slot)
+  wto_fire_update(g_world, unit, now, act.dt, slot, g_fire_budget)
 
 [es(tag=server, after=wto_ai_pipeline_es)]
 def wto_ai_phys_tick_es(act : UpdateStageInfoAct; eid : EntityId; var unit__ref : UnitRef&;
