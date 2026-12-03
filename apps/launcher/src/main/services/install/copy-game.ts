@@ -1,5 +1,5 @@
 import type { BigIntStats, Dirent } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, normalize, relative, sep } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { AppError } from '@shared/errors.ts';
@@ -42,6 +42,12 @@ const SKIPPED_SOURCE_FOLDERS = new Set([
 ]);
 const LAUNCHER_EXECUTABLE_LOWER = 'wtoffline launcher.exe';
 
+/** Whether a relative path starts with a top-level entry excluded from source scans. */
+export function isInSkippedSourceFolder(relativePath: string): boolean {
+  const [topLevel = ''] = normalize(relativePath).split(sep, 1);
+  return SKIPPED_SOURCE_FOLDERS.has(topLevel.toLowerCase());
+}
+
 function isLauncherFolder(entries: readonly Dirent[]): boolean {
   return entries.some((entry) => entry.isFile() && entry.name.toLowerCase() === LAUNCHER_EXECUTABLE_LOWER);
 }
@@ -80,7 +86,7 @@ export async function planCopy(source: string): Promise<CopyPlan> {
     }
     for (const entry of entries) {
       const path = join(folder, entry.name);
-      if (folder === source && SKIPPED_SOURCE_FOLDERS.has(entry.name.toLowerCase())) continue;
+      if (folder === source && isInSkippedSourceFolder(entry.name)) continue;
       if (entry.isDirectory()) {
         pending.push(path);
       } else if (entry.isFile()) {

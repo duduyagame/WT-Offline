@@ -7,7 +7,7 @@ import type { Copies, GameFolderInspection, InstallRecord } from '@shared/schema
 import type { MaintenanceProgress } from '@shared/schemas/maintenance.ts';
 import { inspectGameFolder } from '../game-folder/inspect-game-folder.ts';
 import { sameVolume } from '../game-folder/inspect-target-folder.ts';
-import { copyPlannedFiles, planCopy, type CopyPlan } from '../install/copy-game.ts';
+import { copyPlannedFiles, isInSkippedSourceFolder, planCopy, type CopyPlan } from '../install/copy-game.ts';
 import {
   fileHash,
   linkVerifiedResource,
@@ -57,7 +57,10 @@ export async function updateFromSource(record: InstallRecord, root: string, sign
   const linked = record.hardlinkedFiles ?? [];
   const linkedPaths = new Set(linked.map(key));
   const preserveHardlinks = await updatePreservesSpaceSaving(record, game, root);
-  const remove = [...new Set([...(record.sourceFiles ?? []), ...linked])].filter((name) => !found.has(key(name)));
+  // Older installs may have tracked files in folders that source scans now skip.
+  const remove = [...new Set([...(record.sourceFiles ?? []), ...linked])].filter(
+    (name) => !found.has(key(name)) && !isInSkippedSourceFolder(name),
+  );
   const { copy, linksToStage, hardlinkedFiles } = await planUpdateFiles(
     game.path, root, dataPath, plan, linkedPaths, preserveHardlinks, signal,
   );
