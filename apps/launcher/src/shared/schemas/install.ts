@@ -150,7 +150,7 @@ export type InstallProgress = z.output<typeof InstallProgressSchema>;
 export const InstallRecordSchema = z.object({
   id: CopyIdSchema,
   name: CopyNameSchema,
-  /** Recorded only for a separate source copied during installation. */
+  /** Separate online installation used as the read-only update source. */
   sourcePath: z.string().min(1).nullable(),
   method: z.enum(INSTALL_METHODS),
   copyPath: z.string(),

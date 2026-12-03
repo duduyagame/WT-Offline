@@ -45,6 +45,8 @@ export const APP_ERROR_CODES = [
   'maintenance_busy',
   'maintenance_location',
   'maintenance_no_update',
+  'maintenance_source_invalid',
+  'maintenance_source_overlap',
   'maintenance_cancelled',
   'maintenance_failed',
   'maintenance_source_changed',

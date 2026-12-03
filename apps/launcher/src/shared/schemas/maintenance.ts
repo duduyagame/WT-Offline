@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import { CopyIdSchema } from './install.ts';
 
-export const MaintenanceOperationSchema = z.enum(['check', 'repair', 'update', 'compact', 'delete', 'confirm-steam']);
+export const MaintenanceOperationSchema = z.enum(['check', 'repair', 'update', 'compact', 'delete', 'confirm-steam', 'set-source']);
 export const MaintenanceRequestSchema = z.object({
   id: CopyIdSchema,
   operation: MaintenanceOperationSchema,
   deleteData: z.boolean().default(false),
+  sourcePath: z.string().min(1).optional(),
   steamLocations: z.object({
     copyPath: z.string().min(1),
     dataPath: z.string().min(1),

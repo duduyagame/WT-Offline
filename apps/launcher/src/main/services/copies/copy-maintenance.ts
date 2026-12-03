@@ -13,7 +13,8 @@ import { gameProcessRunning, launchInProgress } from '../launch/launch-controlle
 import { readInstalledLab } from '../launch/lab-handoff.ts';
 import { localServerReady } from '../launch/local-server.ts';
 import { fileInfo } from './change-copy-files.ts';
-import { compactCopy, convertibleCopy, isNewer, readSource, repair, updateFromSource, updatePreservesSpaceSaving, type Report } from './copy-file-maintenance.ts';
+import { compactCopy, convertibleCopy, isNewer, repair, updateFromSource, updatePreservesSpaceSaving, type Report } from './copy-file-maintenance.ts';
+import { readSource, setCopySource } from './copy-source.ts';
 
 let current: {
   stop: AbortController;
@@ -92,6 +93,8 @@ export async function maintainCopy(
 async function performMaintenance(request: MaintenanceRequest, signal: AbortSignal, report: Report): Promise<Copies> {
   const { id, operation, steamLocations } = request;
   const record = await requireCopy(id);
+  if (operation === 'set-source') return setCopySource(record, request.sourcePath);
+
   const root = await checkedRoot(record);
   const dataPath = await canonicalCopyPath(record.dataPath);
   const needsConfirmation = steamLibraryNeedsConfirmation(record, root, dataPath);

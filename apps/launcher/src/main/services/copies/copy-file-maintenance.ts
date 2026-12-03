@@ -21,19 +21,9 @@ import { canonicalCopyPath, copyPathContains, listCopies, updateCopyRecord } fro
 import { checkPatches } from '../install/patch-check.ts';
 import { STOCK_BACKUP_FOLDER } from '../install/stock-backup.ts';
 import { changeCopyFiles, fileInfo, stagedPath } from './change-copy-files.ts';
+import { readSource } from './copy-source.ts';
 
 export type Report = (phase: MaintenanceProgress['phase'], doneBytes?: number, totalBytes?: number) => void;
-
-export async function readSource(record: InstallRecord): Promise<GameFolderInspection | null> {
-  if (!record.sourcePath) return null;
-  try {
-    const game = await inspectGameFolder(record.sourcePath);
-    return game.missingFiles.length > 0 ? null : game;
-  } catch (error) {
-    if (error instanceof AppError) return null;
-    throw error;
-  }
-}
 
 export function isNewer(source: GameFolderInspection | null, version: string | null): boolean {
   return !!source?.version && !!version && compareVersions(source.version, version) > 0;

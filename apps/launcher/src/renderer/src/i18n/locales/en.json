@@ -239,6 +239,10 @@
     "maintenance": {
       "update": "Update from online installation",
       "updateAction": "Update client",
+      "setSource": "Set source…",
+      "changeSource": "Change source…",
+      "chooseSource": "Choose the online installation folder",
+      "sourceNotSet": "No online installation source is configured.",
       "newVersion": "Version {{version}} is available from the installation source.",
       "updateKeepsSpaceSaving": "Version {{version}} is available. Updating continues sharing read-only resource archives with the source.",
       "updateDetaches": "Version {{version}} is available. Because the client and source are on different volumes, updating copies shared resources into independent files and requires additional space.",
@@ -271,6 +275,7 @@
       },
       "result": {
         "confirm-steam": "Steam locations confirmed.",
+        "set-source": "Online installation source saved.",
         "check": "Patch check complete.",
         "repair": "Original files restored.",
         "update": "Client updated.",
@@ -819,6 +824,8 @@
     "maintenance_busy": "Maintenance requires the game, local server and other client operations to be stopped.",
     "maintenance_location": "The operation would affect files outside the registered client or data folder.",
     "maintenance_no_update": "A newer version is unavailable at the installation source.",
+    "maintenance_source_invalid": "Choose a complete online game installation folder.",
+    "maintenance_source_overlap": "The online installation source must be separate from the offline client and its data folder.",
     "maintenance_cancelled": "The client update was cancelled.",
     "maintenance_failed": "Client maintenance failed. See the launcher log.",
     "maintenance_source_changed": "The installation source changed during the update. Retry once its update is complete.",

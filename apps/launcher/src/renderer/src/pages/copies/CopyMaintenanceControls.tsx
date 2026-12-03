@@ -12,12 +12,20 @@ interface CopyMaintenanceControlsProps {
 
 interface CopyMaintenanceActionsProps extends CopyMaintenanceControlsProps {
   readonly onRun: (operation: 'update' | 'compact' | 'check' | 'repair') => void;
+  readonly onChooseSource: () => void;
   readonly onConfirmSteam: (locations: NonNullable<MaintenanceRequest['steamLocations']>) => void;
 }
 
-export function CopyMaintenanceActions({ record, info, busy, onRun, onConfirmSteam }: CopyMaintenanceActionsProps) {
+export function CopyMaintenanceActions({ record, info, busy, onRun, onChooseSource, onConfirmSteam }: CopyMaintenanceActionsProps) {
   const { t, i18n } = useTranslation();
   const steam = info?.steamLocations;
+  const updateHint = info?.sourceVersion
+    ? t(info.updateAvailable
+      ? (record.hardlinkedFiles?.length
+        ? (info.updatePreservesSpaceSaving ? 'copies.maintenance.updateKeepsSpaceSaving' : 'copies.maintenance.updateDetaches')
+        : 'copies.maintenance.newVersion')
+      : 'copies.maintenance.currentVersion', { version: info.sourceVersion })
+    : t(record.sourcePath ? (info ? 'copies.maintenance.noSource' : 'copies.maintenance.phase.checking') : 'copies.maintenance.sourceNotSet');
   return (
     <>
       {info?.steamConfirmationRequired && steam && (
@@ -30,13 +38,10 @@ export function CopyMaintenanceActions({ record, info, busy, onRun, onConfirmSte
           </button>
         </Notice>
       )}
-      <Row label={t('copies.maintenance.update')} hint={info?.sourceVersion
-        ? t(info.updateAvailable
-          ? (record.hardlinkedFiles?.length
-            ? (info.updatePreservesSpaceSaving ? 'copies.maintenance.updateKeepsSpaceSaving' : 'copies.maintenance.updateDetaches')
-            : 'copies.maintenance.newVersion')
-          : 'copies.maintenance.currentVersion', { version: info.sourceVersion })
-        : t('copies.maintenance.noSource')}>
+      <Row label={t('copies.maintenance.update')} hint={record.sourcePath ? <>{record.sourcePath}<br />{updateHint}</> : updateHint}>
+        <button type="button" className="button" disabled={busy} onClick={onChooseSource}>
+          {t(record.sourcePath ? 'copies.maintenance.changeSource' : 'copies.maintenance.setSource')}
+        </button>
         <button type="button" className={info?.updateAvailable ? 'button button-primary' : 'button'}
           disabled={busy || !info?.updateAvailable} onClick={() => onRun('update')}>
           {t('copies.maintenance.updateAction')}

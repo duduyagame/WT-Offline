@@ -22,15 +22,22 @@ export function CopyMaintenance({ record, maintenance, onError }: CopyMaintenanc
 
   useEffect(() => {
     let mounted = true;
+    setInfo(null);
     ipcInvoke('copies:maintenanceInfo', { id: record.id }).then((value) => {
       if (mounted) setInfo(value);
     }).catch(onError);
     return () => { mounted = false; };
-  }, [record.id, record.gameVersion, record.steamLibraryConfirmation, maintenance.revision, onError]);
+  }, [record.id, record.gameVersion, record.sourcePath, record.steamLibraryConfirmation, maintenance.revision, onError]);
 
   const run = (operation: MaintenanceOperation, options: MaintenanceOptions = {}): void => {
     if (operation === 'delete') setRemoval(null);
     maintenance.run(record.id, operation, options);
+  };
+
+  const chooseUpdateSource = (): void => {
+    ipcInvoke('dialog:pickFolder', { title: t('copies.maintenance.chooseSource') }).then(({ path }) => {
+      if (path) run('set-source', { sourcePath: path });
+    }).catch(onError);
   };
 
   const active = maintenance.active;
@@ -44,6 +51,7 @@ export function CopyMaintenance({ record, maintenance, onError }: CopyMaintenanc
         info={info}
         busy={busy}
         onRun={run}
+        onChooseSource={chooseUpdateSource}
         onConfirmSteam={(steamLocations) => run('confirm-steam', { steamLocations })}
       />
       <CopyRemoval

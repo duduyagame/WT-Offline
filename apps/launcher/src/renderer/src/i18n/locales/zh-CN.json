@@ -239,6 +239,10 @@
     "maintenance": {
       "update": "从在线版更新",
       "updateAction": "更新客户端",
+      "setSource": "设置来源…",
+      "changeSource": "更换来源…",
+      "chooseSource": "选择在线版安装目录",
+      "sourceNotSet": "尚未设置在线版安装来源。",
       "newVersion": "安装来源已更新至 {{version}}。",
       "updateKeepsSpaceSaving": "安装来源中有新版本 {{version}}。更新时会继续与原版共用只读资源包。",
       "updateDetaches": "安装来源中有新版本 {{version}}。当前与安装来源不在同一磁盘卷，更新会把共享资源复制为独立文件，需要额外空间。",
@@ -271,6 +275,7 @@
       },
       "result": {
         "confirm-steam": "已确认 Steam 目录。",
+        "set-source": "在线版安装来源已保存。",
         "check": "补丁检查已完成。",
         "repair": "原版文件已还原。",
         "update": "客户端已更新。",
@@ -819,6 +824,8 @@
     "maintenance_busy": "维护前需结束游戏、本地服务器和其他客户端操作。",
     "maintenance_location": "操作会影响登记的客户端或数据目录之外的文件。",
     "maintenance_no_update": "安装来源没有可用的新版本。",
+    "maintenance_source_invalid": "请选择完整的在线版游戏安装目录。",
+    "maintenance_source_overlap": "在线版安装来源必须与离线客户端和数据目录分开。",
     "maintenance_cancelled": "客户端更新已取消。",
     "maintenance_failed": "客户端维护失败。请查看启动器日志。",
     "maintenance_source_changed": "安装来源在更新过程中发生变化。请在在线版更新完成后重试。",
