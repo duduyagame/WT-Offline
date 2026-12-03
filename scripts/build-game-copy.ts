@@ -185,7 +185,7 @@ function report(build: GameCopyBuild, verbose: boolean): void {
   if (verbose) for (const module of build.nativeModules.available) console.log(`  ready   ${module}`);
   reportFailures(build.nativeModules.failures);
   if (build.gamePack) {
-    console.log(`${GAME_PACK_FILE}: ${build.gamePack.modules.length} ground AI module(s) ready in ${build.gamePack.archiveFolder}`);
+    console.log(`${GAME_PACK_FILE}: ${build.gamePack.modules.length} ground AI module(s) packed in ${build.gamePack.archiveFolder}`);
   }
 }
 

@@ -79,7 +79,6 @@ export {
   EXTRA_STORE_BUNDLE_GUID_MAP,
   EXTRA_STORE_BUNDLE_GUIDS,
   rebuildMainPack,
-  type MainPackOptions,
   type MainPackResult,
 } from './main-pack.ts';
 export { redirectAddresses, type AddressChange } from './network/address-rewrite.ts';

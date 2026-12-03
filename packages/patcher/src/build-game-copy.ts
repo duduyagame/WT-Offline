@@ -19,6 +19,7 @@ import { GAME_FILES } from './game-copy.ts';
 import {
   GAME_PACK_FILE,
   rebuildGamePack,
+  validateGroundAiGamePack,
   type GamePackResult,
   type GroundAiBuildInputs,
 } from './ground-ai/game-pack.ts';
@@ -130,7 +131,7 @@ export function buildGameCopy(inputs: GameCopyInputs): GameCopyBuild {
   const executable = patchExecutableWithMods(inputs.stock.executable, folders.exe, enabledMods);
   const stockImage = new PeImage(inputs.stock.executable);
   const native = resolveNativeModules(stockImage, loadNativeModules(folders.native));
-  const core = buildCorePacks(inputs, endpoint, folders.gui, enabledMods, packOverlays, groundAiActive);
+  const core = buildCorePacks(inputs, endpoint, folders.gui, enabledMods, packOverlays);
 
   const executableFolder = dirname(GAME_FILES.executable);
   const hookSettings = networkHookSettings(endpoint, stockImage, native.values, {
@@ -174,7 +175,6 @@ function buildCorePacks(
   guiPatchFolder: string,
   enabledMods: readonly DiscoveredMod[],
   packOverlays: PackOverlayReport[],
-  groundAiActive: boolean,
 ) {
   const coreGuiPack = rebuildGuiPack(inputs.stock.guiPack, endpoint, guiPatchFolder);
   const appliedGuiPatches = coreGuiPack.applied.map((item) => item.patch.id);
@@ -199,7 +199,6 @@ function buildCorePacks(
     endpoint,
     bundles,
     addonMounts.map((mount) => mount.mountFolder),
-    { yieldStockTankDrive: groundAiActive && inputs.groundAi!.config.layers.navigation },
   );
   const mainOverlay = applyModPackOverlays(coreMainPack.pack, 'aces.vromfs.bin', enabledMods);
   if (mainOverlay.report.operationsApplied > 0) packOverlays.push(mainOverlay.report);
@@ -234,7 +233,10 @@ function appendOptionalPackFiles(
     }
     const { pack: aiGamePack, ...report } = rebuildGamePack(stockGameBytes, inputs.groundAi);
     const overlay = applyModPackOverlays(aiGamePack, GAME_PACK_FILE, enabledMods);
-    if (overlay.report.operationsApplied > 0) packOverlays.push(overlay.report);
+    if (overlay.report.operationsApplied > 0) {
+      validateGroundAiGamePack(overlay.pack, report.modules);
+      packOverlays.push(overlay.report);
+    }
     files.push({ path: GAME_PACK_FILE, content: overlay.pack });
     gamePackReport = report;
   }
