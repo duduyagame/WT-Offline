@@ -31,6 +31,12 @@ export function addOwnedVehicle(profile: BlkBlock, vehicle: string): void {
   if (!hangar.blocks.some((owned) => owned.name === vehicle)) hangar.blocks.push({ name: vehicle, params: [], blocks: [] });
 }
 
+/** Remember the client's skin selection without changing vehicle ownership or other hangar fields. */
+export function setVehicleLastSkin(profile: BlkBlock, vehicle: string, skin: string): void {
+  const entry = ownedVehicle(profile, vehicle);
+  if (entry) setParam(entry, 'lastSkin', { type: 'string', value: skin });
+}
+
 /** The stock client uses the base rank until it has a non-negative selection. */
 export function vehicleMrankDelta(profile: BlkBlock, vehicle: string): number {
   return Math.max(0, intField(ownedVehicle(profile, vehicle), MRANK_DELTA));

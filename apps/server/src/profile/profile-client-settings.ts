@@ -6,6 +6,7 @@
  * - privacy / save metadata `onlineSaveVersion:i`, `allowToBeAddedToContacts:b`, `allowToBeAddedToLB:b` (0x9179d4..0x917a4c);
  * - `classinessMarkPriorities:i64` (0x92b2cb);
  * - sub-block `mapPreferences` (0x927530 -> 0x9483d0).
+ * - per-vehicle `hangar/<vehicle>/lastSkin:t` (2.61.0.58 customization save).
  *
  * Empty shell blocks that `saveOnline` (mode 0x20) also emits (`entitlementsInfo{}`,
  * `pveProgress{}`, `weaponPresets{}` — custom weapon presets use `cln_save_weapon_presets`, and
@@ -13,6 +14,7 @@
  * state is preserved.
  */
 import { ensureBlock, findBlock, findParam, setParam, type BlkBlock } from '@wto/blk';
+import { setVehicleLastSkin } from './profile-hangar.ts';
 import { disableUserLogs } from './profile-trophies-log.ts';
 
 const BOOL_SETTINGS = [
@@ -55,6 +57,11 @@ export function applyClientProfileUpdate(profile: BlkBlock, request: BlkBlock): 
     const cloned = structuredClone(mapPreferences);
     target.params = cloned.params;
     target.blocks = cloned.blocks;
+  }
+
+  for (const vehicle of findBlock(request, 'hangar')?.blocks ?? []) {
+    const skin = findParam(vehicle, 'lastSkin')?.value;
+    if (skin?.type === 'string') setVehicleLastSkin(profile, vehicle.name, skin.value);
   }
 
   const userlogs = findBlock(request, 'userlogs');
